@@ -3,6 +3,21 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:syste
 #m{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:rgba(0,0,0,.72);color:#fff;text-align:center;cursor:pointer}
 #m h1{font-size:54px;margin:0;letter-spacing:6px;font-style:italic;color:#ff2a2a}#m p{opacity:.9;line-height:1.8;margin:14px 20px}#m b{background:#ff2a2a;padding:10px 26px;border-radius:4px;letter-spacing:3px}
 </style><style>
+/* v19 터치 버튼 재배치: 폰 세로·가로(폭 900 초과 포함) 모두 적용 — 왼쪽 ▲▼, 오른쪽 ◀▶, 조향 위에 부스터·아이템 (PC 마우스 환경 무변경) */
+@media (pointer:coarse) and (hover:none){
+  #tc{left:0!important;right:0!important;width:100%!important;box-sizing:border-box!important;justify-content:space-between;bottom:calc(6px + env(safe-area-inset-bottom))!important;gap:6px!important;padding:0 8px!important;align-items:flex-end}
+  #tc button{width:52px;height:52px;font-size:18px;flex:none}
+  #tc button.big{width:62px;height:62px}
+  #tc button[data-k="ArrowUp"]{order:1}
+  #tc button[data-k="ArrowDown"]{order:2}
+  #tc>span{order:3;flex:1 1 auto!important}
+  #tc button[data-k="ArrowLeft"]{order:4}
+  #tc button[data-k="ArrowRight"]{order:5}
+  #tc button[data-k="Space"]{position:fixed;right:8px;bottom:calc(76px + env(safe-area-inset-bottom));width:110px;height:44px;border-radius:22px;font-size:12px;z-index:8}
+  #ib,#ib2{height:44px!important;min-width:110px!important;box-sizing:border-box;padding:0 10px!important;font-size:13px!important;right:8px!important}
+  #ib{bottom:calc(128px + env(safe-area-inset-bottom))!important}
+  #ib2{bottom:calc(180px + env(safe-area-inset-bottom))!important}
+}
 /* v15 폰 전용 레이아웃: 터치 기기 + 작은 화면에서만 적용 (PC 마우스 환경 무변경) */
 @media (pointer:coarse) and (max-width:900px){
   #m{justify-content:flex-start;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:10px 6px calc(14px + env(safe-area-inset-bottom));box-sizing:border-box}
@@ -25,19 +40,6 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:syste
   #rs{width:min(470px,100vw);padding:10px;font-size:12px;box-sizing:border-box}
   #pz{overflow-y:auto!important;-webkit-overflow-scrolling:touch;touch-action:pan-y}
   #pz>div{margin:auto;padding:12px 8px;max-width:94vw;box-sizing:border-box}
-  /* v16 폰 버튼 재배치: 왼쪽 가속(고정)/브레이크, 오른쪽 조향, 조향 위에 부스터·아이템 (가속 엄지 분리, 겹침 없음) */
-  #tc{bottom:calc(6px + env(safe-area-inset-bottom))!important;gap:6px!important;padding:0 8px!important;align-items:flex-end}
-  #tc button{width:52px;height:52px;font-size:18px;flex:none}
-  #tc button.big{width:62px;height:62px}
-  #tc button[data-k="ArrowUp"]{order:1}
-  #tc button[data-k="ArrowDown"]{order:2}
-  #tc>span{order:3}
-  #tc button[data-k="ArrowLeft"]{order:4}
-  #tc button[data-k="ArrowRight"]{order:5}
-  #tc button[data-k="Space"]{position:fixed;right:8px;bottom:calc(76px + env(safe-area-inset-bottom));width:110px;height:44px;border-radius:22px;font-size:12px;z-index:8}
-  #ib,#ib2{height:44px!important;min-width:110px!important;box-sizing:border-box;padding:0 10px!important;font-size:13px!important;right:8px!important}
-  #ib{bottom:calc(128px + env(safe-area-inset-bottom))!important}
-  #ib2{bottom:calc(180px + env(safe-area-inset-bottom))!important}
   #pb{width:36px!important;height:36px!important;top:6px!important;right:8px!important;font-size:15px!important}
   #vb{height:36px!important;top:6px!important;right:50px!important;padding:0 10px!important;font-size:12px!important}
   #rb{height:36px!important;top:6px!important;left:8px!important;padding:0 10px!important;font-size:12px!important}
@@ -132,7 +134,7 @@ X.fillStyle=gc;X.fillRect(0,e.y,W,a.y-e.y+1);
 const rc=Math.floor(s.i/3)%2?'#d81616':'#f4f4f4';strip(a.x,a.y,a.w,e.x,e.y,e.w,-1.1,-1,rc);strip(a.x,a.y,a.w,e.x,e.y,e.w,1,1.1,rc);
 {const hs=(s.i*2654435761>>>0)%9,t=(al?54:50)+hs;strip(a.x,a.y,a.w,e.x,e.y,e.w,-1,1,'rgb('+t+','+t+','+(t+4)+')')}
 strip(a.x,a.y,a.w,e.x,e.y,e.w,-.55,-.3,'rgba(0,0,0,.2)');strip(a.x,a.y,a.w,e.x,e.y,e.w,.3,.55,'rgba(0,0,0,.2)');
-strip(a.x,a.y,a.w,e.x,e.y,e.w,-.96,-.93,'#eee');strip(a.x,a.y,a.w,e.x,e.y,e.w,.93,.96,'#eee');if(s.padV&&!(mode==4&&!MP.on)&&(WX!='night'||n<55)){const px=s.padV.x;strip(a.x,a.y,a.w,e.x,e.y,e.w,px-.24,px+.24,'rgba(0,180,220,.35)');const bl=.3+.7*Math.abs(Math.sin(performance.now()/160-s.padV.k*1.1));X.strokeStyle='rgba(0,255,255,'+bl+')';X.lineWidth=Math.min(14,Math.max(2,a.w*.05));X.lineJoin='round';X.beginPath();X.moveTo(a.x+(px-.24)*a.w,a.y);X.lineTo(e.x+px*e.w,e.y);X.lineTo(a.x+(px+.24)*a.w,a.y);X.stroke()}
+strip(a.x,a.y,a.w,e.x,e.y,e.w,-.96,-.93,'#eee');strip(a.x,a.y,a.w,e.x,e.y,e.w,.93,.96,'#eee');if(s.padV&&!itemMode()&&(WX!='night'||n<55)){const px=s.padV.x;strip(a.x,a.y,a.w,e.x,e.y,e.w,px-.24,px+.24,'rgba(0,180,220,.35)');const bl=.3+.7*Math.abs(Math.sin(performance.now()/160-s.padV.k*1.1));X.strokeStyle='rgba(0,255,255,'+bl+')';X.lineWidth=Math.min(14,Math.max(2,a.w*.05));X.lineJoin='round';X.beginPath();X.moveTo(a.x+(px-.24)*a.w,a.y);X.lineTo(e.x+px*e.w,e.y);X.lineTo(a.x+(px+.24)*a.w,a.y);X.stroke()}
 env(s,a,e,al,n);for(const sd of[]){const h1=a.w*.12,h2=e.w*.12,xa=a.x+sd*a.w*1.35,xb=e.x+sd*e.w*1.35;poly([xa,a.y,xb,e.y,xb,e.y-h2,xa,a.y-h1],al?'#cfd3d8':'#9aa0a8');poly([xa,a.y-h1,xb,e.y-h2,xb,e.y-h2*1.25,xa,a.y-h1*1.25],'#222')}
 if(s.i<2)for(let k=-6;k<6;k++)if((k+s.i)%2==0)strip(a.x,a.y,a.w,e.x,e.y,e.w,k/6,(k+1)/6,'#fff');
 const f=Math.min(.97,Math.pow(n/(WX=='night'?DD2:DD),1.5)*(WX=='night'?1.3:1.1));X.fillStyle='rgba('+TH.f+','+f+')';X.fillRect(0,e.y,W,a.y-e.y+1);
