@@ -83,7 +83,7 @@ if(st=='count'){ct+=dt;if(ct>5.4)st='race';return}
 if(st=='menu'||st=='results')return;if(st=='finish'){fwait+=dt;const waitMP=MP.on&&!MP.host&&!MPFin;const hAlive=MP.on&&MP.roster&&MP.roster[0]&&MP.peers.some(p=>p.peer===MP.roster[0].p);if(waitMP?fwait>(hAlive?45:8):(FO.length>cars.length||fwait>3))endRace(1)}if(st=='results')return;
 const seg=at(pl.pos+PZ),sp=pl.s/MAXS,up=K('ArrowUp','KeyW'),dn=K('ArrowDown','KeyS');
 const str=(K('ArrowRight','KeyD')?1:0)-(K('ArrowLeft','KeyA')?1:0);pl.st+=(str-pl.st)*Math.min(1,dt*7);
-drs=K('Space')&&Math.abs(seg.curve)<1.2&&!dn&&boost>0&&!pl.fin;if(drs&&!window._pdrs)boostSnd();window._pdrs=drs;if(drs)boost=Math.max(0,boost-dt*38);else if(st=='race'&&!pl.fin)boost=Math.min(100,boost+dt*(sp>.6?5:2.5));const pseg=at(pl.pos);if(!(mode==4&&!MP.on)&&pseg.pad!=null&&pseg.padLap!==pl.lap&&Math.abs(pl.x-pseg.pad)<.38&&st=='race'&&!pl.fin){pseg.padLap=pl.lap;boost=Math.min(100,boost+45);padFx=1;msg='BOOST!';mt=.8;boostSnd()}const grip=WX=='rain'?.42:WX=='night'?.95:1,mx=MAXS*(drs?1.05:1)*(1-dmg*.12)*(1+REWARD.perf*.03);
+drs=K('Space')&&Math.abs(seg.curve)<1.2&&!dn&&boost>0&&!pl.fin;if(drs&&!window._pdrs)boostSnd();window._pdrs=drs;if(drs)boost=Math.max(0,boost-dt*38);else if(st=='race'&&!pl.fin)boost=Math.min(100,boost+dt*(sp>.6?5:2.5));const pseg=at(pl.pos);if(!itemMode()&&pseg.pad!=null&&pseg.padLap!==pl.lap&&Math.abs(pl.x-pseg.pad)<.38&&st=='race'&&!pl.fin){pseg.padLap=pl.lap;boost=Math.min(100,boost+45);padFx=1;msg='BOOST!';mt=.8;boostSnd()}const grip=WX=='rain'?.42:WX=='night'?.95:1,mx=MAXS*(drs?1.05:1)*(1-dmg*.12)*(1+REWARD.perf*.03);
 if(!pl.fin){if(up)pl.s+=ACC*(1+REWARD.perf*.05)*(WX=='rain'?.8:1)*(1.3-sp)*dt;else pl.s+=DEC*dt;if(dn)pl.s+=BRK*(WX=='rain'?.4:1)*dt}else{pl.s+=(MAXS*.45-pl.s)*dt*.8;pl.x+=(.45-pl.x)*dt*.8}
 const dx=dt*2.1*sp*grip;pl.x+=pl.st*dx-dx*sp*seg.curve*(WX=='rain'?.85:.32);if(WX=='rain')pl.x+=pl.st*dt*sp*.35;
 kick*=.9;shk=Math.random()*sp*1.4+kick;const ax=Math.abs(pl.x);
@@ -96,7 +96,7 @@ pl.pos+=pl.s*dt;lt+=dt;raceT+=dt;rec(dt);
 if(pl.pos>=TL){pl.pos-=TL;pl.lap++;lapDone();}
 hit=Math.max(0,hit-dt);
 for(const c of cars){if(c.rm){netCar(c,dt);continue}const o=segs[c.z/SL|0],cs=at(c.z+400);o.cars.splice(o.cars.indexOf(c),1);
-const D=DIF[lv];c.t=(c.t||0)-dt;if(c.t<=0&&Math.random()<D.err*dt)c.t=1.2;const pd=pl.lap*TL+pl.pos-(c.lap*TL+c.z);const _ev=(mode==4&&!MP.on&&lv==3)?Math.min(.99,c.v-.09):c.v;let tg=_ev*MAXS*(WX=='rain'?.85:WX=='night'?.92:((lv==3&&!(mode==4&&!MP.on))?1.01:.99))*(1-Math.min(.6,Math.abs(cs.curve)*D.cn*(WX=='rain'?1.55:WX=='night'?1.25:1)))*(c.t>0?.7:1)*(pd>2500?1+Math.min(1,pd/20000)*D.rub:1)*(pd<-8000&&lv<2?.95:1);if(mode==4&&!MP.on&&lv==3)tg=Math.min(tg,MAXS*.985); // 아이템전 레전드: 최고속도 플레이어 이하 (완벽하면 이길 수 있게)
+const D=DIF[lv];c.t=(c.t||0)-dt;if(c.t<=0&&Math.random()<D.err*dt)c.t=1.2;const pd=pl.lap*TL+pl.pos-(c.lap*TL+c.z);const _ev=(itemMode()&&lv==3)?Math.min(.99,c.v-.09):c.v;let tg=_ev*MAXS*(WX=='rain'?.85:WX=='night'?.92:((lv==3&&!itemMode())?1.01:.99))*(1-Math.min(.6,Math.abs(cs.curve)*D.cn*(WX=='rain'?1.55:WX=='night'?1.25:1)))*(c.t>0?.7:1)*(pd>2500?1+Math.min(1,pd/20000)*D.rub:1)*(pd<-8000&&lv<2?.95:1);if(itemMode()&&lv==3)tg=Math.min(tg,MAXS*.985); // 아이템전 레전드: 최고속도 플레이어 이하 (완벽하면 이길 수 있게)
 for(const q of [...cars,{z:pl.pos,x:pl.x,s:pl.s}]){if(q===c)continue;let d=q.z-c.z;if(d<-TL/2)d+=TL;if(d>TL/2)d-=TL;
 if(d>0&&d<800&&Math.abs(q.x-c.x)<.36){tg=Math.min(tg,q.s*1.01);c.x+=(c.x>=q.x?1:-1)*dt*.75}}
 if(c.ft)tg*=.55;c.br=c.s>tg*1.01;c.s+=(tg-c.s)*Math.min(1,dt*.9*D.ac);c.x+=((c.lane-cs.curve*(WX=='rain'?.14:.07))-c.x)*dt*(.2+.15*D.ac)*(WX=='rain'?.68:1);c.x=Math.max(-.8,Math.min(.8,c.x));
@@ -269,7 +269,7 @@ function bindVol(root,pf){['e','s','b'].forEach(k=>{const vi=root.querySelector(
 document.head.insertAdjacentHTML('beforeend','<style>#m{z-index:10}#sc{position:fixed;inset:0;z-index:25;pointer-events:auto;background:rgba(5,7,12,.93);color:#fff;align-items:center;justify-content:center;text-align:center}#sc>div{max-width:640px;padding:24px;line-height:1.8}#rs{position:fixed;top:0;right:0;bottom:0;width:min(470px,94vw);background:rgba(8,10,14,.92);color:#fff;overflow:auto;padding:16px;box-sizing:border-box;font-size:13px;z-index:30;pointer-events:auto}#rs .bt{position:relative;z-index:31;pointer-events:auto;font-size:15px;padding:13px 26px}#rs .exitbar{position:sticky;bottom:0;background:rgba(8,10,14,.96);padding:10px 0 4px;border-top:1px solid rgba(255,255,255,.25);text-align:center}#rs table{width:100%;border-collapse:collapse;margin:6px 0}#rs td{padding:3px 6px}#rs tr.me{background:rgba(255,224,0,.18);color:#ffe000}#rs h3{margin:14px 0 4px;letter-spacing:2px}.bt{background:#ff2a2a;color:#fff;border:0;padding:10px 22px;border-radius:4px;font-weight:700;cursor:pointer;margin:6px;letter-spacing:2px}</style>');
 function refreshMenu(){const b=document.getElementById('champCont'),svd=ld('zen_champ',null);if(b){b.style.display=svd?'inline-block':'none';if(svd)b.textContent='챔피언십 이어하기 ▶ '+(svd.r+1)+'라운드부터'}const tb=document.getElementById('tournCont'),tsv=ld('zen_tourn',null);if(tb){tb.style.display=tsv?'inline-block':'none';if(tsv)tb.textContent='토너먼트 이어하기 ▶ '+['16강','8강','4강','결승'][tsv.r]+'부터'}const rb=document.getElementById('recBox');if(rb){const rec=ld('zen_rec',{}),rows=Object.entries(rec).filter(([k,v])=>v&&v.bl>0&&v.tot>0).sort((a,b2)=>a[1].bl-b2[1].bl).slice(0,8);const recentD=Math.max(0,...rows.map(([,v])=>v.d||0));rb.innerHTML='<b style="letter-spacing:3px;color:#ffd400;font-size:16px">🏆 코스 기록</b>'+(rows.length?'<table style="margin:6px auto;border-collapse:collapse;font-size:13px">'+rows.map(([k,v])=>{const[c,l,m]=k.split('|');const isR=v.d&&v.d==recentD;return '<tr'+(isR?' style="background:rgba(255,212,0,.22);color:#ffe680;font-weight:700"':'')+'><td style="padding:2px 10px;text-align:left">'+(isR?'⭐최근 ':'')+c+'</td><td style="padding:2px 8px">'+(v.mode||m||'단판')+'</td><td style="padding:2px 8px">'+(DIF[l]?DIF[l].n:l)+'</td><td style="padding:2px 8px">베스트 '+tf(v.bl)+'</td><td style="padding:2px 8px">총 '+tf(v.tot)+'</td></tr>'}).join('')+'</table>':'<div style="opacity:.7;font-size:13px">아직 기록이 없습니다</div>')}}
 {const df=document.getElementById('df'),mk=(arr,get,set,label)=>{const w=document.createElement('div');w.style.margin='8px';w.append(label+' ');const up=()=>[...w.querySelectorAll('u')].forEach((x,j)=>x.style.background=get()==j?'#ff2a2a':'transparent');arr.forEach((a,i)=>{const b=document.createElement('u');b.textContent=a;b.style.cssText='margin:3px;padding:5px 12px;border:1px solid #888;border-radius:4px;display:inline-block;text-decoration:none;cursor:pointer';b.onclick=e=>{e.stopPropagation();set(i);up()};w.appendChild(b)});df.before(w);up()};
-mk(['챔피언십 (10라운드 시즌)','단판 레이스 (랜덤 코스)','멀티플레이 (최대 4명)','토너먼트 (16강→결승)','아이템전 (1인 · 순위/거리 기반 확률로 역전 아이템↑)'],()=>mode,i=>mode=i,'모드');mk(['1인칭','3인칭'],()=>view3?1:0,i=>{view3=i==1;sv('zen_view',i)},'시점');mk(['랜덤','낮','밤','비'],()=>wxSel,i=>{wxSel=i;sv('zen_wxsel',i)},'날씨');{const w=document.createElement('div');w.style.margin='8px';w.innerHTML=volHTML('vol')+(REWARD.wins?' <span style="color:#ffd400">🏆 챔피언 '+REWARD.wins+'회 · 성능 +'+(REWARD.perf*3)+'% · 나이트 GP 해금</span>':'');df.before(w);bindVol(w,'vol');const b=document.createElement('button');b.id='champCont';b.className='bt';b.style.display='none';b.onclick=e=>{e.stopPropagation();const s2=ld('zen_champ',null);if(!s2){refreshMenu();return}snd();M.style.display='none';hideP();mode=0;tourn=null;lv=s2.lv;NAMES=s2.names;champ={r:s2.r,pts:s2.pts};DK=s2.dk;brief()};w.appendChild(document.createElement('br'));w.appendChild(b);const tb2=document.createElement('button');tb2.id='tournCont';tb2.className='bt';tb2.style.display='none';tb2.style.background='#7a2cff';tb2.onclick=e=>{e.stopPropagation();const s2=ld('zen_tourn',null);if(!s2){refreshMenu();return}snd();M.style.display='none';hideP();mode=3;champ=null;lv=s2.lv;NAMES=s2.names;tourn={r:s2.r};briefT()};w.appendChild(tb2);const recBox=document.createElement('div');recBox.id='recBox';recBox.style.cssText='margin:20px auto 6px;background:linear-gradient(160deg,rgba(60,45,5,.75),rgba(10,14,20,.7));border:2px solid #ffd400;border-radius:14px;padding:14px 20px;max-width:580px;box-shadow:0 0 18px rgba(255,212,0,.35),inset 0 0 12px rgba(255,212,0,.15)';w.appendChild(recBox);refreshMenu()}mk(LVS.map(l=>l.n),()=>lvi,i=>{lvi=i;sv('apex_lv',i)},'머신 도색')}
+mk(['챔피언십 (10라운드 시즌)','단판 레이스 (랜덤 코스)','멀티플레이 (최대 4명 · 아이템전 가능)','토너먼트 (16강→결승)','아이템전 (1인 · 순위/거리 기반 확률로 역전 아이템↑)'],()=>mode,i=>mode=i,'모드');mk(['1인칭','3인칭'],()=>view3?1:0,i=>{view3=i==1;sv('zen_view',i)},'시점');mk(['랜덤','낮','밤','비'],()=>wxSel,i=>{wxSel=i;sv('zen_wxsel',i)},'날씨');{const w=document.createElement('div');w.style.margin='8px';w.innerHTML=volHTML('vol')+(REWARD.wins?' <span style="color:#ffd400">🏆 챔피언 '+REWARD.wins+'회 · 성능 +'+(REWARD.perf*3)+'% · 나이트 GP 해금</span>':'');df.before(w);bindVol(w,'vol');const b=document.createElement('button');b.id='champCont';b.className='bt';b.style.display='none';b.onclick=e=>{e.stopPropagation();const s2=ld('zen_champ',null);if(!s2){refreshMenu();return}snd();M.style.display='none';hideP();mode=0;tourn=null;lv=s2.lv;NAMES=s2.names;champ={r:s2.r,pts:s2.pts};DK=s2.dk;brief()};w.appendChild(document.createElement('br'));w.appendChild(b);const tb2=document.createElement('button');tb2.id='tournCont';tb2.className='bt';tb2.style.display='none';tb2.style.background='#7a2cff';tb2.onclick=e=>{e.stopPropagation();const s2=ld('zen_tourn',null);if(!s2){refreshMenu();return}snd();M.style.display='none';hideP();mode=3;champ=null;lv=s2.lv;NAMES=s2.names;tourn={r:s2.r};briefT()};w.appendChild(tb2);const recBox=document.createElement('div');recBox.id='recBox';recBox.style.cssText='margin:20px auto 6px;background:linear-gradient(160deg,rgba(60,45,5,.75),rgba(10,14,20,.7));border:2px solid #ffd400;border-radius:14px;padding:14px 20px;max-width:580px;box-shadow:0 0 18px rgba(255,212,0,.35),inset 0 0 12px rgba(255,212,0,.15)';w.appendChild(recBox);refreshMenu()}mk(LVS.map(l=>l.n),()=>lvi,i=>{lvi=i;sv('apex_lv',i)},'머신 도색')}
 function newTrack(s0){let q=s0%2147483646+1;const rn=()=>(q=q*16807%2147483647)/2147483647;segs.length=0;R(30,110,30,0,0);let dy=0;const cnt=9+lv*2+(rn()*5|0),cm=.48+lv*.15;
 for(let i=0;i<cnt;i++){const t=rn(),L=14+(rn()*14|0),y=(rn()-.5)*16;let c=0,h=30+(rn()*70|0);if(t<.5)c=(rn()<.5?-1:1)*(1.6+rn()*2.6)*cm;else if(t<.53+lv*.03){const k=(rn()<.5?-1:1)*2.1;R(12,18,12,k,0);R(12,18,12,-k,0);continue}else if(t<.8)h=70+(rn()*90|0);dy+=y;R(L,h,L,c,y)}
 R(40,40+Math.abs(dy)*5|0,40,0,-dy);N=segs.length;TL=N*SL;
@@ -277,7 +277,7 @@ segs.forEach((s,i)=>{if(i%7==0)s.spr.push({t:'t',o:(rnd()<.5?-1:1)*(1.9+rnd()*2)
 mp.length=0;let hd=0,px=0,py=0,tot=0;const k2=.0045;segs.forEach(s=>tot+=s.curve*k2);const fx=(Math.PI*2-tot)/N,a=[];segs.forEach(s=>{hd+=s.curve*k2+fx;px+=Math.cos(hd);py+=Math.sin(hd);a.push([px,py])});
 const xs=a.map(p=>p[0]),ys=a.map(p=>p[1]),x0=Math.min(...xs),y0=Math.min(...ys),sc=130/Math.max(Math.max(...xs)-x0,Math.max(...ys)-y0);a.forEach(p=>mp.push([(p[0]-x0)*sc,(p[1]-y0)*sc]))}
 function stand(){const p=champ?champ.pts:{};return[...NAMES,'DRIVER'].map((n,i)=>({n,i,p:p[n]||0})).sort((a,b)=>b.p-a.p||a.i-b.i)}
-function recMode(){return champ?'챔피언십':tourn?'토너먼트':(typeof MP!=='undefined'&&MP.on)?'멀티':mode==4?'아이템전':'단판'}
+function recMode(){return champ?'챔피언십':tourn?'토너먼트':(typeof MP!=='undefined'&&MP.on)?(MP.item?'멀티 아이템전':'멀티'):mode==4?'아이템전':'단판'}
 function reset(){hideP();raceUI(true);rp=false;bgStop();segs.forEach(s=>s.cars=[]);FO=[];fwait=0;raceT=0;frames=[];laps=[];stats={top:0,hits:0};rtick=0;dmg=0;best=0;boost=60;recBest=(ld('zen_rec',{})[tname+'|'+lv+'|'+recMode()]||{}).bl||0;sparks=[];kick=0;mt=0;hit=0;
 const D=DIF[lv],rb=champ?champ.r*.012:0,sl=stand(),slot=n=>sl.findIndex(r=>r.n==n),gz=s=>500+(11-s)*620,gx=s=>s%2?.42:-.42,hk=MP.on?MP.roster.length:1,ps=MP.on?12-hk+MP.me:slot('DRIVER');if(!champ||!DK.length)DK=NAMES.map(n=>skillOf(n));
 pl={pos:gz(ps),x:gx(ps),s:0,st:0,lap:0,fin:false,n:MP.on&&MP.roster[MP.me]?MP.roster[MP.me].nm:'DRIVER',ps};cars=NAMES.slice(0,12-hk).map((n,i)=>{const s=MP.on?i:slot(n);return{n,z:gz(s),x:gx(s),lane:gx(s),s:0,v:D.v[0]+(D.v[1]-D.v[0])*Math.pow(DK[i],2)+rb,lap:0,c:COL[i],L:TEAMS[i],ft:0,rm:MP.on&&!MP.host,ai:i}});if(MP.on)MP.roster.forEach((r,j)=>{if(j!=MP.me)cars.push({n:r.nm,z:gz(12-hk+j),x:gx(12-hk+j),lane:0,s:0,v:0,lap:0,c:r.col,L:LVS[r.li|0],ft:0,rm:1,hu:j})});cars.forEach(c=>segs[c.z/SL|0].cars.push(c));ct=0;lt=0;fin=0;st='count'}
@@ -373,7 +373,7 @@ if(s%4==0){const o=ac.createOscillator(),g=ac.createGain();o.frequency.setValueA
 function bgStart(maj){if(!ac)return;bgStop();if(!bgG){bgG=ac.createGain();bgG.connect(ac.destination)}bgMaj=maj;bgN=0;bgT=setInterval(bgStep,150)}
 function bgStop(){if(bgT)clearInterval(bgT);bgT=null}
 const NetRoom=(()=>{
-const BR=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'],LIB=['https://unpkg.com/mqtt@5/dist/mqtt.min.js','https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js'],KEYS=['nm','lv','go','p','a','fin'];
+const BR=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'],LIB=['https://unpkg.com/mqtt@5/dist/mqtt.min.js','https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js'],KEYS=['nm','lv','go','p','a','fin','im','it','iu'];
 function loadLib(){return new Promise((ok,no)=>{if(window.mqtt)return ok();let i=0;const t=()=>{if(i>=LIB.length)return no(new Error('통신 부품을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.'));const s=document.createElement('script');s.src=LIB[i++];s.onload=()=>window.mqtt?ok():t();s.onerror=t;document.head.appendChild(s)};t()})}
 async function join(code){await loadLib();
 const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6),topic='apex1f1/v1/'+code,me={peer:id,kind:'viewer',sameTab:true,presence:{},t:0},peers=new Map([[id,me]]),seen=new Map(),cbs=[],cls=[];
@@ -382,7 +382,7 @@ const fire=()=>{const a=[...peers.values()];cbs.forEach(f=>{try{f({peers:a})}cat
 const pub=m=>{if(dead)return;m.i=id;m.q=++seq;const s=JSON.stringify(m);cls.forEach(c=>{if(c.ok)try{c.publish(topic,s,{qos:0})}catch(e){}})};
 const recv=buf=>{let m;try{m=JSON.parse(buf.toString())}catch(e){return}if(!m||typeof m.i!=='string'||m.i===id)return;const k=m.i+':'+m.q;if(seen.has(k))return;seen.set(k,1);if(seen.size>800)seen.delete(seen.keys().next().value);
 if(m.b){if(peers.delete(m.i))fire();return}
-let p=peers.get(m.i),nw=false;if(!p){p={peer:m.i,kind:'viewer',sameTab:false,presence:{},t:0};peers.set(m.i,p);nw=true;pub({d:me.presence})}p.t=Date.now();const d=m.d&&typeof m.d==='object'?m.d:{};let imp=nw;const fr=m.q>(p.pq||0);for(const k of KEYS)if(k in d){if(k==='p'||k==='a'){if(fr)p.presence[k]=d[k]}else{imp=true;p.presence[k]=d[k]}}if(fr&&('p' in d||'a' in d))p.pq=m.q;if(imp)fire()};
+let p=peers.get(m.i),nw=false;if(!p){p={peer:m.i,kind:'viewer',sameTab:false,presence:{},t:0};peers.set(m.i,p);nw=true;pub({d:me.presence})}p.t=Date.now();const d=m.d&&typeof m.d==='object'?m.d:{};let imp=nw;const fr=m.q>(p.pq||0);for(const k of KEYS)if(k in d){if(k==='p'||k==='a'||k==='it'||k==='iu'){if(fr)p.presence[k]=d[k]}else{imp=true;p.presence[k]=d[k]}}if(fr&&('p' in d||'a' in d||'it' in d||'iu' in d))p.pq=m.q;if(imp)fire()};
 let first;const ready=new Promise((ok,no)=>{first=ok;setTimeout(()=>{if(!cls.some(c=>c.ok))no(new Error('서버에 연결하지 못했습니다. 인터넷 연결을 확인하고 잠시 후 다시 시도해 주세요.'))},10000)});
 BR.forEach((u,k)=>{const c=mqtt.connect(u,{clientId:'apex1_'+id+'_'+k,reconnectPeriod:2000,connectTimeout:8000,keepalive:30,clean:true});cls.push(c);
 c.on('connect',()=>{c.subscribe(topic,{qos:0},()=>{});c.ok=true;first();pub({d:me.presence});fire()});
@@ -392,16 +392,16 @@ const stop=()=>{dead=true;clearInterval(hb);cls.forEach(c=>{try{c.end(false)}cat
 try{await ready}catch(e){stop();throw e}
 const room={total:BR.length,up:()=>cls.filter(c=>c.ok).length,
 onPeers(cb,d){cbs.push(cb);dsc=d;return()=>{const i=cbs.indexOf(cb);if(i>=0)cbs.splice(i,1)}},
-presence(d){Object.assign(me.presence,d);pub({d});if('go' in d||'nm' in d||'lv' in d||'fin' in d)fire();return Promise.resolve()},
+presence(d){Object.assign(me.presence,d);pub({d});if('go' in d||'nm' in d||'lv' in d||'fin' in d||'im' in d)fire();return Promise.resolve()},
 leave(){if(dead)return Promise.resolve();pub({b:1});stop();return Promise.resolve()}};
 addEventListener('pagehide',()=>room.leave());
 return room}
 return{join}})();
-const MP={on:false,host:false,me:0,roster:[],room:null,nm:'',peers:[],lastEpoch:0,ru:null,pid:null,finTimer:null,finN:0};let MPFin=null;
+const MP={on:false,host:false,me:0,roster:[],room:null,nm:'',peers:[],lastEpoch:0,ru:null,pid:null,item:false,imSel:false,iuSeq:0,iuPend:0,iuPendT:0,itSeq:0,itSeen:0,itT:0,iuDone:{},finTimer:null,finN:0};let MPFin=null,ITev=[];
 const myLi=()=>MP.on&&MP.roster&&MP.roster[MP.me]?(MP.roster[MP.me].li|0):lvi;
 function mpOpen(){const dn=String(ld('apex_nm','RACER'+(10+Math.random()*89|0))).replace(/[^\p{L}\p{N} _.-]/gu,'').slice(0,10)||'RACER',rc=Array.from({length:4},()=>'ABCDEFGHJKLMNPQRSTUVWXYZ'[Math.random()*24|0]).join('');
-ov('sc','<div><h1 style="font-style:italic;letter-spacing:4px">MULTIPLAYER</h1><p id="lbm">같은 방 코드를 입력한 최대 4명이 함께 달립니다.<br>닉네임은 사람마다 다르게, 방 코드는 모두 똑같이 입력하세요.<br>로그인은 필요 없고, 인터넷만 연결되어 있으면 됩니다.</p><div id="lbf"><label style="display:inline-block;text-align:left;font-size:12px;opacity:.9">내 닉네임<br><input id="nm" maxlength="10" value="'+dn+'" style="padding:8px;width:130px"></label> <label style="display:inline-block;text-align:left;font-size:12px;opacity:.9">방 코드 (영문/숫자)<br><input id="rc" maxlength="8" value="'+rc+'" style="padding:8px;width:130px;text-transform:uppercase"></label> <button class="bt" id="jn">입장</button></div><div id="lbl" style="min-height:90px;margin:10px"></div><button class="bt" id="lbs" style="display:none">레이스 시작 ▶</button><button class="bt" id="lbx" style="background:#444">뒤로</button></div>','flex');
-document.getElementById('jn').onclick=mpJoin;document.getElementById('lbs').onclick=mpGo;document.getElementById('lbx').onclick=()=>{mpLeave();hideP();M.style.display='flex'}}
+ov('sc','<div><h1 style="font-style:italic;letter-spacing:4px">MULTIPLAYER</h1><p id="lbm">같은 방 코드를 입력한 최대 4명이 함께 달립니다.<br>닉네임은 사람마다 다르게, 방 코드는 모두 똑같이 입력하세요.<br>로그인은 필요 없고, 인터넷만 연결되어 있으면 됩니다.<br>호스트가 아이템전을 켜면 멀티에서도 아이템전이 됩니다 (AI도 함께 달립니다).</p><div id="lbf"><label style="display:inline-block;text-align:left;font-size:12px;opacity:.9">내 닉네임<br><input id="nm" maxlength="10" value="'+dn+'" style="padding:8px;width:130px"></label> <label style="display:inline-block;text-align:left;font-size:12px;opacity:.9">방 코드 (영문/숫자)<br><input id="rc" maxlength="8" value="'+rc+'" style="padding:8px;width:130px;text-transform:uppercase"></label> <button class="bt" id="jn">입장</button></div><div id="lbl" style="min-height:90px;margin:10px"></div><button class="bt" id="lbi" style="background:#e67e00;display:none">🎁 아이템전: 꺼짐</button><button class="bt" id="lbs" style="display:none">레이스 시작 ▶</button><button class="bt" id="lbx" style="background:#444">뒤로</button></div>','flex');
+document.getElementById('jn').onclick=mpJoin;document.getElementById('lbs').onclick=mpGo;document.getElementById('lbi').onclick=()=>{if(!MP.host||!MP.room)return;MP.imSel=!MP.imSel;MP.room.presence({im:MP.imSel?1:0});mpUpd()};document.getElementById('lbx').onclick=()=>{mpLeave();hideP();M.style.display='flex'}}
 async function mpJoin(){const nm=document.getElementById('nm').value.trim().replace(/[^\p{L}\p{N} _.-]/gu,'').slice(0,10)||'PLAYER',code=document.getElementById('rc').value.toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,20)||'room',say=t=>document.getElementById('lbm').textContent=t;
 say('서버에 연결하는 중...');try{MP.room=await NetRoom.join(code);MP.nm=nm;sv('apex_nm',nm);MP.ru=MP.room.onPeers(ch=>{MP.peers=ch.peers;mpUpd()},()=>say('연결이 끊겼습니다.'));await MP.room.presence({nm,lv:lvi});document.getElementById('lbf').style.display='none';say('방 코드: '+code.toUpperCase()+' · 친구들에게 같은 코드를 알려주세요');snd()}catch(e){say('입장 실패: '+(e&&e.message||e))}}
 const mpPl=()=>MP.peers.filter(p=>p.kind=='viewer'&&p.presence&&p.presence.nm).sort((a,b)=>a.peer<b.peer?-1:1);
@@ -409,14 +409,14 @@ function mpPlan(pls){const used=new Set(),taken=new Set(NAMES.map(n=>n.toUpperCa
 function mpUpd(){const pls=mpPl(),me=pls.find(p=>p.sameTab);MP.host=!!(pls.length&&me&&pls[0]===me);MP.pid=me?me.peer:null;
 const L=document.getElementById('lbl');if(L){L.textContent='';const pn=mpPlan(pls);for(let i=0;i<4;i++){const d=document.createElement('div'),x=pn[i];d.style.cssText='margin:3px;padding:4px 10px;border-radius:4px;background:rgba(255,255,255,.07)';if(x){const c=document.createElement('i');c.style.cssText='display:inline-block;width:10px;height:14px;margin-right:8px;vertical-align:middle;background:'+LVS[x.li].a;d.appendChild(c);d.appendChild(document.createTextNode((i==0?'★ 호스트 · ':'')+x.nm+(x.p===me?' (나)':'')+' · '+LVS[x.li].n))}else{d.style.opacity='.4';d.textContent='빈 자리 (AI가 대신 달립니다)'}L.appendChild(d)}
 pls.slice(4).forEach(p=>{const d=document.createElement('div');d.style.opacity='.6';d.textContent='(대기) '+p.presence.nm;L.appendChild(d)});const f=document.createElement('div');f.style.cssText='opacity:.5;font-size:12px;margin-top:6px';f.textContent='참가 '+Math.min(4,pls.length)+'/4'+(MP.room&&MP.room.up?' · 서버 연결 '+MP.room.up()+'/'+MP.room.total:'');L.appendChild(f)}
-const b=document.getElementById('lbs');if(b)b.style.display=MP.host?'inline-block':'none';const g=pls[0]&&pls[0].presence.go;if(g&&g.e>MP.lastEpoch){MP.lastEpoch=g.e;mpStart(g)}const hf=pls[0]&&pls[0].presence.fin;if(hf&&hf.e===MP.lastEpoch&&Array.isArray(hf.r)&&!MPFin){MPFin=hf.r;if(st=='finish')endRace()}}
-function mpGo(){if(!MP.host||!MP.room)return;if(MP.finTimer){clearInterval(MP.finTimer);MP.finTimer=null}MP.finN=0;const pn=mpPlan(mpPl());MPFin=null;MP.room.presence({fin:null,go:{e:Date.now(),seed:1+(Math.random()*99999|0),lv,r:pn.map(x=>({p:x.p.peer,nm:x.nm,li:x.li,col:LVS[x.li].a}))}})}
-function mpStart(g){if(!g||!Array.isArray(g.r)||g.r.length>4)return;g.r.forEach(r=>{r.nm=String(r.nm).replace(/[^\p{L}\p{N} _.-]/gu,'').slice(0,10)||'P';r.li=Math.max(0,Math.min(LVS.length-1,r.li|0));r.col=LVS[r.li].a});const i=g.r.findIndex(r=>r.p==MP.pid);if(i<0||i>3)return;MP.roster=g.r;MP.me=i;MP.on=true;MPFin=null;lv=g.lv|0;seed=g.seed|0;pickNames(seed);setWX(seed,null,1);tname=TN[(seed>>2)%TN.length];champ=null;tourn=null;newTrack(seed);hideP();M.style.display='none';reset()}
-function mpSend(dt){if(!MP.on||!MP.room)return;MP.t=(MP.t||0)+dt;if(MP.t<.05)return;MP.t=0;const q=c=>[Math.round(c.z),+c.x.toFixed(3),Math.round(c.s),c.lap,c.br?1:0,c.ft?+c.ft.toFixed(2):0],pt={p:[Math.round(pl.pos),+pl.x.toFixed(3),Math.round(pl.s),pl.lap,K('ArrowDown','KeyS')?1:0,pl.fin?+pl.ft.toFixed(2):0]};if(MP.host)pt.a=cars.filter(c=>c.hu==null).map(q);MP.room.presence(pt).catch(()=>{})}
+const b=document.getElementById('lbs');if(b)b.style.display=MP.host?'inline-block':'none';const ib2=document.getElementById('lbi');if(ib2){const him=pls.length&&pls[0].presence.im?1:0;if(MP.host)MP.imSel=!!him;ib2.style.display=pls.length?'inline-block':'none';ib2.style.opacity=MP.host?'1':'.75';ib2.textContent='🎁 아이템전: '+(him?'켜짐':'꺼짐')+(MP.host?' (눌러서 전환)':' (호스트 선택)')}const g=pls[0]&&pls[0].presence.go;if(g&&g.e>MP.lastEpoch){MP.lastEpoch=g.e;mpStart(g)}const hf=pls[0]&&pls[0].presence.fin;if(hf&&hf.e===MP.lastEpoch&&Array.isArray(hf.r)&&!MPFin){MPFin=hf.r;if(st=='finish')endRace()}}
+function mpGo(){if(!MP.host||!MP.room)return;if(MP.finTimer){clearInterval(MP.finTimer);MP.finTimer=null}MP.finN=0;const pn=mpPlan(mpPl());MPFin=null;MP.room.presence({fin:null,go:{e:Date.now(),seed:1+(Math.random()*99999|0),lv,im:MP.imSel?1:0,r:pn.map(x=>({p:x.p.peer,nm:x.nm,li:x.li,col:LVS[x.li].a}))}})}
+function mpStart(g){if(!g||!Array.isArray(g.r)||g.r.length>4)return;g.r.forEach(r=>{r.nm=String(r.nm).replace(/[^\p{L}\p{N} _.-]/gu,'').slice(0,10)||'P';r.li=Math.max(0,Math.min(LVS.length-1,r.li|0));r.col=LVS[r.li].a});const i=g.r.findIndex(r=>r.p==MP.pid);if(i<0||i>3)return;MP.roster=g.r;MP.me=i;MP.on=true;MP.item=!!g.im;MP.iuSeq=0;MP.iuPend=0;MP.itSeq=0;MP.itSeen=0;MP.itT=0;MP.iuDone={};ITev=[];MPFin=null;lv=g.lv|0;seed=g.seed|0;pickNames(seed);setWX(seed,null,1);tname=TN[(seed>>2)%TN.length];champ=null;tourn=null;newTrack(seed);hideP();M.style.display='none';reset()}
+function mpSend(dt){if(!MP.on||!MP.room)return;MP.t=(MP.t||0)+dt;if(MP.t<.05)return;MP.t=0;const q=c=>[Math.round(c.z),+c.x.toFixed(3),Math.round(c.s),c.lap,c.br?1:0,c.ft?+c.ft.toFixed(2):0],pt={p:[Math.round(pl.pos),+pl.x.toFixed(3),Math.round(pl.s),pl.lap,K('ArrowDown','KeyS')?1:0,pl.fin?+pl.ft.toFixed(2):0]};if(MP.host)pt.a=cars.filter(c=>c.hu==null).map(q);if(MP.host&&MP.item&&typeof itSnapshot=='function'){MP.itT=(MP.itT||0)+dt;if(MP.itT>=.1){MP.itT=0;const sn=itSnapshot();if(sn)pt.it=sn}}MP.room.presence(pt).catch(()=>{})}
 function netCar(c,dt){const o=segs[c.z/SL|0],k=o.cars.indexOf(c);if(k>=0)o.cars.splice(k,1);let d=null;
 if(c.hu!=null){const pr=MP.peers.find(p=>p.peer==MP.roster[c.hu].p);d=pr&&pr.presence.p}else{const h=MP.peers.find(p=>p.peer==MP.roster[0].p);d=h&&h.presence.a&&h.presence.a[c.ai]}
 if(d){let dz=d[0]-c.z;if(dz<-TL/2)dz+=TL;if(dz>TL/2)dz-=TL;c.z=((c.z+dz*Math.min(1,dt*12))%TL+TL)%TL;c.x+=(d[1]-c.x)*Math.min(1,dt*12);c.s=d[2];c.lap=d[3];c.br=d[4]>0;if(d[5]&&!c.ft){c.ft=d[5];if(!FO.includes(c))FO.push(c)}}else c.s=0;segs[c.z/SL|0].cars.push(c)}
-function mpLeave(){if(MP.finTimer){clearInterval(MP.finTimer);MP.finTimer=null}MP.finN=0;try{if(MP.ru)MP.ru();if(MP.room)Promise.resolve(MP.room.leave()).catch(()=>{})}catch(e){}MP.ru=null;MP.room=null;MP.on=false;MP.host=false;MP.peers=[];MP.lastEpoch=0;MPFin=null}
+function mpLeave(){if(MP.finTimer){clearInterval(MP.finTimer);MP.finTimer=null}MP.finN=0;try{if(MP.ru)MP.ru();if(MP.room)Promise.resolve(MP.room.leave()).catch(()=>{})}catch(e){}MP.ru=null;MP.room=null;MP.on=false;MP.host=false;MP.item=false;MP.peers=[];MP.lastEpoch=0;MPFin=null;ITev=[];try{kartStop()}catch(e){}}
 function drawCar(x,y,w,col,name,near,clip,br,cr){X.save();X.beginPath();X.rect(0,0,W,Math.min(H,clip+1));X.clip();
 const L=(cr&&cr.L)||TEAMS[0],ci=Math.max(0,COL.indexOf(col)),tc=TC[ci%3],sg=Math.sign(W/2-x),of=Math.min(w*.14,Math.abs(x-W/2)/W*w*.5),R=(px,py,pw,ph,c)=>{X.fillStyle=c;X.fillRect(x+px*w,y+py*w,pw*w,ph*w)},P=(c,...q)=>poly(q.map((v,i)=>i%2?y+v*w:x+v*w),c);let gr;
 X.save();X.translate(x,y);X.scale(1,.14);gr=X.createRadialGradient(0,0,0,0,0,w*.7);gr.addColorStop(0,'rgba(0,0,0,.65)');gr.addColorStop(1,'rgba(0,0,0,0)');X.fillStyle=gr;X.beginPath();X.arc(0,0,w*.7,0,7);X.fill();X.restore();
@@ -452,7 +452,7 @@ tc.querySelectorAll('button').forEach(b=>{const k=b.dataset.k,on=e=>{e.preventDe
 const pb=document.createElement('button');pb.id='pb';pb.textContent='⏸';pb.style.cssText='position:fixed;top:10px;right:12px;z-index:8;width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(20,24,32,.45);color:#fff;font-size:18px';pb.onclick=()=>togglePause();document.body.appendChild(pb);
 const vb=document.createElement('button');vb.id='vb';vb.textContent='시점';vb.style.cssText='position:fixed;top:10px;right:64px;z-index:8;height:44px;padding:0 14px;border-radius:22px;border:2px solid rgba(255,255,255,.5);background:rgba(20,24,32,.45);color:#fff;font-weight:700';vb.onclick=()=>{view3=!view3;sv('zen_view',view3?1:0)};document.body.appendChild(vb);const rb=document.createElement('button');rb.id='rb';rb.textContent='리셋(R)';rb.style.cssText='position:fixed;top:10px;left:12px;z-index:8;height:44px;padding:0 14px;border-radius:22px;border:2px solid rgba(255,255,255,.5);background:rgba(20,24,32,.45);color:#fff;font-weight:700';rb.onclick=()=>resetCar();document.body.appendChild(rb)}
 
-// ===== v14 아이템전 (1인 전용) — 역전 확률/슈퍼미사일/황금부스터 + warm BGM 180 유지 =====
+// ===== v17 아이템전 (1인 + 멀티 호스트 권위) — 역전 확률/슈퍼미사일/황금부스터 + warm BGM 180 유지 =====
 const ITM={
  boost:{n:'부스터',i:'🚀',d:'4.2초 최고속도 130% 가속'},
  gold:{n:'황금 부스터',i:'🌟',d:'6초 최고속도 148% 황금 가속'},
@@ -468,9 +468,12 @@ const ITM={
 // [앞순위 가중치, 뒷순위 가중치] — 뒤 순위일수록 강한 아이템 확률 상승 (화면에 공개된 규칙)
 const ITW={boost:[22,10],gold:[0,4],super:[0,6],water:[14,10],bomb:[7,14],ink:[9,12],banana:[22,4],shield:[20,6],magnet:[5,16],missile:[4,16],bolt:[1,14]};
 let IT={boxes:[],bananas:[],missiles:[],bubbles:[],bombs:[],inks:[],boltWarn:null,banner:null,warn:null,prev:new Map()};
-const itemMode=()=>mode==4&&!MP.on;
+const itemMode=()=>mode==4||(MP.on&&MP.item);
+const itHostMP=()=>MP.on&&MP.host&&MP.item;
+const itGuestMP=()=>MP.on&&!MP.host&&MP.item;
+let ITcap=true; // 호스트 이벤트 캡처 on/off (로컬 전용 소리 제외)
 const racerPos=r=>r.lap*TL+(r===pl?r.pos:r.z);
-const racerName=r=>r===pl?'나':r.n;
+const racerName=r=>MP.on?r.n:(r===pl?'나':r.n);
 function itInit(r){r.held=[];r.inkT=0;r.slowT=0;r.slowF=1;r.slowKind=null;r.spinT=0;r.boostT=0;r.goldT=0;r.magnetT=0;r.magnetTarget=null;r.magnetFx=0;r.magnetHit=false;r.shield=0;r.hitFx=null;r.itCd=2+Math.random()*3;r.useAt=0}
 function itRankOf(r){const all=[pl,...cars].sort((a,b)=>racerPos(b)-racerPos(a));return all.indexOf(r)+1}
 const itTotal=()=>cars.length+1;
@@ -490,9 +493,10 @@ function itWeights(r){const rank=itRankOf(r),tot=itTotal(),t=tot>1?(rank-1)/(tot
  return w}
 function itRoll(r){const w=itWeights(r);let tot=0;for(const k in w)tot+=Math.max(0,w[k]);
  let x=Math.random()*tot;for(const k in w){x-=Math.max(0,w[k]);if(x<=0)return k}return 'boost'}
-function itMsg(t){msg=t;mt=1.8}
+function itMsg(t){msg=t;mt=1.8;if(itHostMP())ITev.push(['m',t])}
 function itWarn(t){IT.warn={t,until:raceT+1.6}}
-function itSnd(kind){if(!ac||mute)return;const t=ac.currentTime,seq={pick:[880,1175,1568,2093],use:[523,784],warn:[1175,1175],hit:[392,262,196],splash:[784,587,440,330],boom:[147,98,65],shield:[659,988],bolt:[1568,1175,784,523],spin:[988,784,587,784],bomb:[587,440,330,220],ink:[440,554,440,349]}[kind]||[660];
+function itWarnTo(r,t){if(r===pl){itWarn(t);ITcap=false;itSnd('warn');ITcap=true}else if(itHostMP()&&r&&r.hu!=null)ITev.push(['w',r.hu,t])}
+function itSnd(kind){if(itHostMP()&&ITcap&&kind!='warn')ITev.push(['s',kind]);if(!ac||mute)return;const t=ac.currentTime,seq={pick:[880,1175,1568,2093],use:[523,784],warn:[1175,1175],hit:[392,262,196],splash:[784,587,440,330],boom:[147,98,65],shield:[659,988],bolt:[1568,1175,784,523],spin:[988,784,587,784],bomb:[587,440,330,220],ink:[440,554,440,349]}[kind]||[660];
  seq.forEach((f,i)=>{const o=ac.createOscillator(),g=ac.createGain();o.type=kind=='boom'?'sawtooth':'square';o.frequency.value=f;g.gain.setValueAtTime((kind=='boom'?.22:.13)*VOLS.s,t+i*.07);g.gain.exponentialRampToValueAtTime(.001,t+i*.07+.18);o.connect(g);g.connect(ac.destination);o.start(t+i*.07);o.stop(t+i*.07+.22)})}
 function itAhead(r,maxD){let best=null,bd=1e18;for(const q of[pl,...cars]){if(q===r||q.fin||q.ft)continue;const d=racerPos(q)-racerPos(r);if(d>200&&d<bd){bd=d;best=q}}return bd<=(maxD||1e18)?best:null}
 // 아이템별 벌칙: 종류마다 감속 배율/지속/연출이 다름
@@ -509,38 +513,44 @@ function itSlow(r,kind,by,scale){if(r.fin||r.ft)return false;let P=ITPEN[kind];
  r.slowF=Math.min(r.slowT>0?r.slowF:1,P.f);r.slowT=Math.max(r.slowT,P.dur);r.slowKind=kind;r.hitFx={kind,t:P.dur};
  if(r===pl){kick=(kind=='missile'||kind=='super')?9:kind=='bolt'?5:2;hit=Math.max(hit,(kind=='missile'||kind=='super')?.3:.15)}
  itMsg(ITM[kind].i+' '+racerName(by)+'의 '+ITM[kind].n+' → '+racerName(r)+' '+P.fx);itSnd(P.snd);return true}
-function itUse(r,slot){if(!itemMode()||st!='race'||paused||!r.held||!r.held.length||r.fin||r.ft)return;slot=Math.min(slot||0,r.held.length-1);const k=r.held.splice(slot,1)[0];r.itCd=3.5+Math.random()*3;if(r.held.length)r.useAt=raceT+1.6+Math.random()*2.4;
+function itUse(r,slot){if(itGuestMP()&&r===pl){ // 게스트: 호스트에 사용 요청만 (판정은 호스트)
+  if(st!='race'||paused||!pl.held||!pl.held[slot||0]||pl.fin)return;
+  if(MP.iuPend&&performance.now()-MP.iuPendT<1200)return; // 중복/키반복 방지, ack 오면 해제
+  MP.iuPend=++MP.iuSeq;MP.iuPendT=performance.now();
+  try{MP.room.presence({iu:{e:MP.lastEpoch,q:MP.iuPend,slot:slot||0}})}catch(e){}return}
+ if(!itemMode()||(st!='race'&&!(itHostMP()&&st=='finish'&&r!==pl))||paused||!r.held||!r.held.length||r.fin||r.ft)return;slot=Math.min(slot||0,r.held.length-1);const k=r.held.splice(slot,1)[0];r.itCd=3.5+Math.random()*3;if(r.held.length)r.useAt=raceT+1.6+Math.random()*2.4;
  if(k=='boost'){r.boostT=4.2;itMsg('🚀 '+racerName(r)+' 부스터 점화!');if(r===pl)boostSnd();else itSnd('use')}
  else if(k=='gold'){r.goldT=6;itMsg('🌟 '+racerName(r)+' 황금 부스터! 역전 찬스!');if(r===pl)boostSnd();else itSnd('use')}
  else if(k=='super'){const q=itLeader();if(q&&q!==r){IT.missiles.push({z:racerPos(r)+300,x:r.x,target:q,owner:r,life:30,trail:[],sup:true});
-   itMsg('🚀 '+racerName(r)+' 슈퍼 미사일 발사 → 1등 '+racerName(q)+' 추적!');if(q===pl){itWarn('⚠️ 슈퍼 미사일이 1등인 나를 추적 중! 실드 준비');itSnd('warn')}else itSnd('use')}
+   itMsg('🚀 '+racerName(r)+' 슈퍼 미사일 발사 → 1등 '+racerName(q)+' 추적!');if(q===pl||q.hu!=null)itWarnTo(q,'⚠️ 슈퍼 미사일이 1등인 나를 추적 중! 실드 준비');else itSnd('use')}
   else{itMsg('🚀 앞에 1등이 없어 슈퍼 미사일 소멸');itSnd('use')}}
  else if(k=='shield'){r.shield=20;itMsg('🛡️ '+racerName(r)+' 실드 장착');itSnd('shield')}
  else if(k=='banana'){IT.bananas.push({z:((racerPos(r)-700)%TL+TL)%TL,x:r.x,owner:r,age:0,life:30});
   itMsg('🍌 '+racerName(r)+' 바나나 설치! 뒤차 조심');itSnd('use')}
  else if(k=='water'){const q=itAhead(r,1e18);if(q){const dist=racerPos(q)-racerPos(r);
    IT.bubbles.push({from:r,target:q,t:0,dist0:dist,dur:Math.max(.7,Math.min(3.5,dist/MAXS*1.1)),z:racerPos(r),x:r.x});
-   itMsg('💧 '+racerName(r)+' 물파리 발사 → '+racerName(q)+' (거리 상관없이 추적)');if(q===pl){itWarn('⚠️ '+racerName(r)+'의 물파리 접근 중! 실드 준비');itSnd('warn')}else itSnd('use')}
+   itMsg('💧 '+racerName(r)+' 물파리 발사 → '+racerName(q)+' (거리 상관없이 추적)');if(q===pl||q.hu!=null)itWarnTo(q,'⚠️ '+racerName(r)+'의 물파리 접근 중! 실드 준비');else itSnd('use')}
   else{itMsg('💧 '+racerName(r)+' 물파리 빗나감');itSnd('use')}}
  else if(k=='magnet'){r.magnetT=4;r.magnetHit=false;r.magnetTarget=itAhead(r,1e18);
   itMsg('🧲 '+racerName(r)+' 자석! '+(r.magnetTarget?racerName(r.magnetTarget)+' 쪽으로 끌려감':'앞으로 가속'));
-  if(r.magnetTarget===pl){itWarn('🧲 '+racerName(r)+' 자석으로 뒤에서 접근 중!');itSnd('warn')}else itSnd('use')}
+  if(r.magnetTarget&&(r.magnetTarget===pl||r.magnetTarget.hu!=null))itWarnTo(r.magnetTarget,'🧲 '+racerName(r)+' 자석으로 뒤에서 접근 중!');else itSnd('use')}
  else if(k=='missile'){const q=itAhead(r,14000);if(q){IT.missiles.push({z:racerPos(r)+300,x:r.x,tx:q.x,target:q,owner:r,life:6,trail:[]}); // 보이는 바로 앞만, 발사 시 차선으로 직진해 차선 바꾸면 회피 가능
-   itMsg('🎯 '+racerName(r)+' 미사일 발사 → '+racerName(q)+' 조준! 차선 바꾸면 피할 수 있다');if(q===pl){itWarn('⚠️ 미사일 접근! 차선을 바꿔 회피하거나 실드 준비');itSnd('warn')}else itSnd('use')}
+   itMsg('🎯 '+racerName(r)+' 미사일 발사 → '+racerName(q)+' 조준! 차선 바꾸면 피할 수 있다');if(q===pl||q.hu!=null)itWarnTo(q,'⚠️ 미사일 접근! 차선을 바꿔 회피하거나 실드 준비');else itSnd('use')}
   else{itMsg('🎯 보이는 앞에 차가 없어 미사일 소멸');itSnd('use')}}
  else if(k=='bomb'){const dist=Math.max(12000,r.s*1.6+4000);
   IT.bombs.push({z:racerPos(r)+dist,x:r.x,owner:r,t:1.1,radius:3800});
   itMsg('💣 '+racerName(r)+' 물폭탄 투척! 예고 원 조심');
-  if(r!==pl&&Math.abs(racerPos(pl)-(racerPos(r)+dist))<3800&&Math.abs(pl.x-r.x)<.85){itWarn('⚠️ 물폭탄 예고 원 안! 벗어나세요');itSnd('warn')}else itSnd('use')}
+  {let wn=false;for(const q of[pl,...cars])if(q!==r&&(q===pl||q.hu!=null)&&racerPos(q)>racerPos(r)&&Math.abs(racerPos(q)-(racerPos(r)+dist))<3800&&Math.abs(q.x-r.x)<.85){itWarnTo(q,'⚠️ 물폭탄 예고 원 안! 벗어나세요');wn=true}if(!wn)itSnd('use')}}
  else if(k=='ink'){IT.inks.push({owner:r,t:.6,radius:7000});
   itMsg('🦑 '+racerName(r)+' 먹물 준비! 주변 시야가 흐려진다');
-  if(r!==pl&&Math.abs(racerPos(pl)-racerPos(r))<7000){itWarn('⚠️ 먹물 예고! 주변 시야 흐려짐 — 실드 준비');itSnd('warn')}else itSnd('use')}
+  {let wn=false;for(const q of[pl,...cars])if(q!==r&&(q===pl||q.hu!=null)&&Math.abs(racerPos(q)-racerPos(r))<7000){itWarnTo(q,'⚠️ 먹물 예고! 주변 시야 흐려짐 — 실드 준비');wn=true}if(!wn)itSnd('use')}}
  else if(k=='bolt'){if(IT.boltWarn){r.held.splice(slot,0,'bolt');return} // 예고 중 중복 발동 방지, 아이템 유지
   IT.boltWarn={owner:r,t:1.1};itMsg('⚡ '+racerName(r)+' 번개 예고! 하늘에서 곧 떨어진다');
-  if(r!==pl){itWarn('⚠️ 번개 예고! 1초 뒤 감전 — 실드 준비');itSnd('warn')}else itSnd('use')}}
+  {let wn=false;for(const q of[pl,...cars])if(q!==r&&(q===pl||q.hu!=null)){itWarnTo(q,'⚠️ 번개 예고! 1초 뒤 감전 — 실드 준비');wn=true}if(!wn)itSnd('use')}}}
 function itPickup(r){if(r.held.length>=2)return false;const k=itRoll(r);r.held.push(k);
  if(r.held.length==1)r.useAt=raceT+1.2+Math.random()*2.8;
- if(r===pl){IT.banner={k,t:2.6};itMsg(ITM[k].i+' '+ITM[k].n+' 획득! ('+r.held.length+'/2 · F=첫째 G=둘째)');itSnd('pick')}return true}
+ if(r===pl){IT.banner={k,t:2.6};itMsg(ITM[k].i+' '+ITM[k].n+' 획득! ('+r.held.length+'/2 · F=첫째 G=둘째)');ITcap=false;itSnd('pick');ITcap=true}
+ else if(itHostMP()&&r.hu!=null)ITev.push(['pick',r.hu,k,r.held.length]);return true}
 function itSetup(){IT={boxes:[],bananas:[],missiles:[],bubbles:[],bombs:[],inks:[],boltWarn:null,banner:null,warn:null,prev:new Map()};[pl,...cars].forEach(itInit);
  // 도로 폭에 맞춘 박스 줄: 8개 구간 × 5개 나란히 = 여러 명 동시 획득 가능, 각 박스 개별 재생성
  const lanes=[-.72,-.36,0,.36,.72];
@@ -548,7 +558,9 @@ function itSetup(){IT={boxes:[],bananas:[],missiles:[],bubbles:[],bombs:[],inks:
   for(const x of lanes)IT.boxes.push({z:zi*SL,x,respawn:0,row})}}
 function itCross(prev,cur,z){ // 랩 경계 포함 통과 판정
  let a=((prev%TL)+TL)%TL,b=((cur%TL)+TL)%TL;if(b<a)b+=TL;let zz=z;if(zz<a)zz+=TL;return zz>=a&&zz<=b}
-function itStep(dt){if(!itemMode()||paused||st!='race')return;
+function itStep(dt){if(!itemMode()||paused||(st!='race'&&!(MP.on&&MP.item&&st=='finish')))return; // 멀티: 호스트가 먼저 완주해도 나머지 아이템 판정 계속
+ if(itGuestMP()){itGuestStep(dt);return} // 게스트는 판정하지 않음 (호스트 스냅샷 반영)
+ if(itHostMP())itHostRequests();
  for(const b of IT.boxes)if(b.respawn>0)b.respawn-=dt;
  if(IT.banner){IT.banner.t-=dt;if(IT.banner.t<=0)IT.banner=null}
  if(IT.warn&&raceT>IT.warn.until)IT.warn=null;
@@ -575,7 +587,7 @@ function itStep(dt){if(!itemMode()||paused||st!='race')return;
   if(r.shield>0)r.shield-=dt;if(r.inkT>0)r.inkT-=dt;
   if(r.hitFx){r.hitFx.t-=dt;if(r.hitFx.t<=0)r.hitFx=null}
   if(r.itCd>0)r.itCd-=dt;
-  if(r!==pl&&r.held.length&&raceT>=r.useAt&&r.itCd<=0&&Math.random()<dt*.8)itUse(r,r.held.length>1&&Math.random()<.35?1:0);
+  if(r!==pl&&r.hu==null&&r.held.length&&raceT>=r.useAt&&r.itCd<=0&&Math.random()<dt*.8)itUse(r,r.held.length>1&&Math.random()<.35?1:0);
  }
  for(let i=IT.bananas.length-1;i>=0;i--){IT.bananas[i].age+=dt;if(IT.bananas[i].age>IT.bananas[i].life)IT.bananas.splice(i,1)}
  // 물폭탄: 예고 원 → 범위 안 전부(던진 사람 포함 가능) 물방울
@@ -605,6 +617,85 @@ function itStep(dt){if(!itemMode()||paused||st!='race')return;
    IT.missiles.splice(i,1)}
   else if(m.life<=0)IT.missiles.splice(i,1)}
 }
+
+// ===== v17 멀티 아이템전 동기화: 호스트 권위 판정 + 상태 스냅샷 방송 =====
+// 정규 순서: 사람(로스터 순) → AI(ai 순). 모든 클라이언트에서 같은 인덱스.
+function itCanon(){if(!MP.on)return[pl,...cars];const out=[];
+ for(let j=0;j<MP.roster.length;j++)out.push(j==MP.me?pl:cars.find(c=>c.hu==j));
+ cars.filter(c=>c.hu==null).sort((a,b)=>a.ai-b.ai).forEach(c=>out.push(c));return out}
+const itIdx=(r,can)=>can.indexOf(r);
+const r2=v=>Math.round((v||0)*100)/100;
+function itHostRequests(){ // 게스트 사용 요청 처리 (중복/늦은 요청은 seq로 거름)
+ for(const peer of MP.peers){if(peer.sameTab||!peer.presence)continue;
+  const iu=peer.presence.iu;if(!iu||iu.e!==MP.lastEpoch)continue;
+  const j=MP.roster.findIndex(r=>r.p==peer.peer);if(j<0||j==MP.me)continue;
+  if(!(iu.q>(MP.iuDone[j]||0)))continue; // 이미 처리한 중복 요청
+  MP.iuDone[j]=iu.q;
+  const car=cars.find(c=>c.hu==j);if(car)itUse(car,iu.slot|0)}}
+function itSnapshot(){if(!itHostMP())return null;const can=itCanon(),ix=r=>itIdx(r,can);
+ const racers=can.map(r=>r?[r.held.join(','),r2(r.shield),r2(r.slowT),r.slowF,r.slowKind||'',r2(r.spinT),r2(r.boostT),r2(r.goldT),r2(r.magnetT),r.magnetTarget?ix(r.magnetTarget):-1,r2(r.inkT),r.hitFx?r.hitFx.kind:'',r.hitFx?r2(r.hitFx.t):0,r2(r.magnetFx)]:null);
+ const sn={e:MP.lastEpoch,q:++MP.itSeq,racers,
+  boxes:IT.boxes.map(b=>r2(Math.max(0,b.respawn))),
+  bananas:IT.bananas.map(b=>[Math.round(b.z),r2(b.x),ix(b.owner),r2(b.age)]),
+  missiles:IT.missiles.map(m=>[Math.round(m.z),r2(m.x),r2(m.tx??m.target.x),ix(m.target),ix(m.owner),m.sup?1:0,r2(m.life)]),
+  bubbles:IT.bubbles.map(b=>[ix(b.from),ix(b.target),r2(b.t),r2(b.dur),Math.round(b.dist0),Math.round(b.z),r2(b.x)]),
+  bombs:IT.bombs.map(b=>[Math.round(b.z),r2(b.x),ix(b.owner),r2(b.t)]),
+  inks:IT.inks.map(b=>[ix(b.owner),r2(b.t)]),
+  bolt:IT.boltWarn?[ix(IT.boltWarn.owner),r2(IT.boltWarn.t)]:null,
+  ev:ITev.splice(0,ITev.length),ack:{...MP.iuDone}};
+ return sn}
+function itApplySnapshot(d){if(!d||d.e!==MP.lastEpoch||!(d.q>MP.itSeen))return false; // 늦은/중복 스냅샷 무시
+ MP.itSeen=d.q;MP.itSeq=Math.max(MP.itSeq,d.q);
+ if(d.ack&&typeof d.ack=='object'){MP.iuDone={...MP.iuDone,...d.ack};
+  if(MP.iuPend&&(d.ack[MP.me]||0)>=MP.iuPend)MP.iuPend=0}
+ const can=itCanon(),by=i=>can[i]||null;
+ if(Array.isArray(d.racers))d.racers.forEach((a,i)=>{const r=by(i);if(!r||!Array.isArray(a))return;
+  r.held=String(a[0]||'').split(',').filter(k=>ITM[k]).slice(0,2);
+  r.shield=+a[1]||0;r.slowT=+a[2]||0;r.slowF=+a[3]||1;r.slowKind=a[4]||null;
+  r.spinT=+a[5]||0;r.boostT=+a[6]||0;r.goldT=+a[7]||0;r.magnetT=+a[8]||0;
+  r.magnetTarget=a[9]>=0?by(a[9]):null;if(r.magnetT<=0)r.magnetTarget=null;
+  r.inkT=+a[10]||0;r.hitFx=a[11]?{kind:a[11],t:+a[12]||0}:null;
+  r.magnetFx=r===pl?Math.max(r.magnetFx||0,+a[13]||0):(+a[13]||0)});
+ if(Array.isArray(d.boxes)&&d.boxes.length==IT.boxes.length)
+  IT.boxes.forEach((b,i)=>b.respawn=+d.boxes[i]||0);
+ if(Array.isArray(d.bananas))IT.bananas=d.bananas.map(a=>({z:+a[0],x:+a[1],owner:by(a[2]),age:+a[3]||0,life:30})).filter(b=>b.owner);
+ if(Array.isArray(d.missiles))IT.missiles=d.missiles.map(a=>({z:+a[0],x:+a[1],tx:+a[2],target:by(a[3]),owner:by(a[4]),sup:!!a[5],life:+a[6]||1,trail:[]})).filter(m=>m.target&&m.owner);
+ if(Array.isArray(d.bubbles))IT.bubbles=d.bubbles.map(a=>({from:by(a[0]),target:by(a[1]),t:+a[2]||0,dur:+a[3]||1,dist0:+a[4]||0,z:+a[5],x:+a[6]})).filter(b=>b.from&&b.target);
+ if(Array.isArray(d.bombs))IT.bombs=d.bombs.map(a=>({z:+a[0],x:+a[1],owner:by(a[2]),t:+a[3]||0,radius:3800})).filter(b=>b.owner);
+ if(Array.isArray(d.inks))IT.inks=d.inks.map(a=>({owner:by(a[0]),t:+a[1]||0,radius:7000})).filter(b=>b.owner);
+ IT.boltWarn=Array.isArray(d.bolt)&&by(d.bolt[0])?{owner:by(d.bolt[0]),t:+d.bolt[1]||0}:null;
+ if(Array.isArray(d.ev))for(const ev of d.ev){if(!Array.isArray(ev))continue;
+  if(ev[0]=='m'){msg=String(ev[1]);mt=1.8}
+  else if(ev[0]=='s')itSnd(String(ev[1]));
+  else if(ev[0]=='w'&&ev[1]==MP.me){itWarn(String(ev[2]));itSnd('warn')}
+  else if(ev[0]=='pick'&&ev[1]==MP.me&&ITM[ev[2]]){IT.banner={k:ev[2],t:2.6};
+   msg=ITM[ev[2]].i+' '+ITM[ev[2]].n+' 획득! ('+(ev[3]|0)+'/2 · F=첫째 G=둘째)';mt=1.8;itSnd('pick')}}
+ return true}
+function itPollSnapshot(){if(!itGuestMP()||!MP.roster.length)return;
+ const h=MP.peers.find(p=>p.peer==MP.roster[0].p);
+ if(h&&h.presence)itApplySnapshot(h.presence.it)}
+function itGuestStep(dt){ // 게스트: 연출 타이머/비행체만 진행, 명중·획득 판정 없음
+ for(const b of IT.boxes)if(b.respawn>0)b.respawn-=dt;
+ if(IT.banner){IT.banner.t-=dt;if(IT.banner.t<=0)IT.banner=null}
+ if(IT.warn&&raceT>IT.warn.until)IT.warn=null;
+ if(IT.boltWarn){IT.boltWarn.t-=dt;if(IT.boltWarn.t<=0)IT.boltWarn=null}
+ for(const r of[pl,...cars]){if(r.slowT>0){r.slowT-=dt;if(r.slowT<=0)r.slowKind=null}
+  if(r.spinT>0)r.spinT-=dt;if(r.boostT>0)r.boostT-=dt;if(r.goldT>0)r.goldT-=dt;
+  if(r.magnetFx>0)r.magnetFx-=dt;
+  if(r.magnetT>0){r.magnetT-=dt;if(r.magnetT<=0)r.magnetTarget=null}
+  if(r.shield>0)r.shield-=dt;if(r.inkT>0)r.inkT-=dt;
+  if(r.hitFx){r.hitFx.t-=dt;if(r.hitFx.t<=0)r.hitFx=null}}
+ for(let i=IT.bananas.length-1;i>=0;i--){IT.bananas[i].age+=dt;if(IT.bananas[i].age>30)IT.bananas.splice(i,1)}
+ for(let i=IT.bombs.length-1;i>=0;i--){IT.bombs[i].t-=dt;if(IT.bombs[i].t<=0)IT.bombs.splice(i,1)}
+ for(let i=IT.inks.length-1;i>=0;i--){IT.inks[i].t-=dt;if(IT.inks[i].t<=0)IT.inks.splice(i,1)}
+ for(let i=IT.bubbles.length-1;i>=0;i--){const b=IT.bubbles[i];b.t+=dt;const p=Math.min(1,b.t/b.dur);
+  b.z=racerPos(b.from)+(racerPos(b.target)-racerPos(b.from))*p;
+  b.x=b.from.x+(b.target.x-b.from.x)*p;if(p>=1)IT.bubbles.splice(i,1)}
+ for(let i=IT.missiles.length-1;i>=0;i--){const m=IT.missiles[i];m.life-=dt;m.z+=MAXS*(m.sup?1.85:1.55)*dt;
+  if(m.sup)m.x+=(m.target.x-m.x)*Math.min(1,dt*3);else m.x+=((m.tx??m.target.x)-m.x)*Math.min(1,dt*4);
+  m.trail.push({z:m.z%TL,x:m.x});if(m.trail.length>14)m.trail.shift();
+  if(m.z>=racerPos(m.target)-150||m.life<=0)IT.missiles.splice(i,1)}}
+// ===== /v17 동기화 =====
 function itApplySpeed(dt){if(!itemMode())return;
  // 플레이어: upd 이후 속도 캡/가속 적용 — 벌칙 종류별 감속 양상 차별화
  if(pl.boostT>0)pl.s=Math.min(MAXS*1.3,pl.s+MAXS*1.1*dt);
@@ -676,8 +767,8 @@ function kartStart(){if(!ac)return;kartStop();bgStop();
  kartN=0;kartT=setInterval(kartStep,KBEAT*250)}
 function kartStop(){if(kartT)clearInterval(kartT);kartT=null}
 const _bgStop=bgStop;bgStop=function(){kartStop();_bgStop()};
-const _reset=reset;reset=function(){_reset();if(itemMode()){itSetup();snd();kartStart();itMsg('🎁 아이템전! F=첫째 G=둘째 · 순위/거리 기반 확률(조작 아님) · 꼴찌 번개 면제')}else{kartStop();IT={boxes:[],bananas:[],missiles:[],bubbles:[],bombs:[],inks:[],boltWarn:null,banner:null,warn:null,prev:new Map()};[pl,...cars].forEach(itInit)}for(const id of['ib','ib2']){const ib=document.getElementById(id);if(ib)ib.style.display=itemMode()?'':'none'}};
-const _upd=upd;upd=function(dt){_upd(dt);if(itemMode()&&!paused){itStep(dt);itApplySpeed(dt)}};
+const _reset=reset;reset=function(){_reset();if(itemMode()){itSetup();snd();kartStart();itMsg(MP.on?'🎁 멀티 아이템전! F=첫째 G=둘째 · 순위/거리 기반 확률(조작 아님) · 꼴찌 번개 면제':'🎁 아이템전! F=첫째 G=둘째 · 순위/거리 기반 확률(조작 아님) · 꼴찌 번개 면제')}else{kartStop();IT={boxes:[],bananas:[],missiles:[],bubbles:[],bombs:[],inks:[],boltWarn:null,banner:null,warn:null,prev:new Map()};[pl,...cars].forEach(itInit)}for(const id of['ib','ib2']){const ib=document.getElementById(id);if(ib)ib.style.display=itemMode()?'':'none'}};
+const _upd=upd;upd=function(dt){_upd(dt);if(itemMode()&&!paused){itPollSnapshot();itStep(dt);itApplySpeed(dt)}};
 const _showRes=showRes;showRes=function(){kartStop();_showRes()};
 const _bgStart=bgStart;bgStart=function(m){if(itemMode())return;_bgStart(m)};
 addEventListener('keydown',e=>{if(e.code=='KeyF'||e.code=='ShiftLeft'||e.code=='ShiftRight')itUse(pl,0);else if(e.code=='KeyG')itUse(pl,1)});
