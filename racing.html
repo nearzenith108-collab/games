@@ -4,7 +4,7 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:syste
 #m h1{font-size:54px;margin:0;letter-spacing:6px;font-style:italic;color:#ff2a2a}#m p{opacity:.9;line-height:1.8;margin:14px 20px}#m b{background:#ff2a2a;padding:10px 26px;border-radius:4px;letter-spacing:3px}
 </style><style>
 /* v19 터치 버튼 재배치: 폰 세로·가로(폭 900 초과 포함) 모두 적용 — 왼쪽 ▲▼, 오른쪽 ◀▶, 조향 위에 부스터·아이템 (PC 마우스 환경 무변경) */
-@media (pointer:coarse) and (hover:none){
+@media (pointer:coarse){
   #tc{position:fixed!important;left:0!important;right:0!important;width:100%!important;box-sizing:border-box!important;display:flex!important;flex-direction:row;justify-content:space-between;align-items:flex-end;bottom:calc(6px + env(safe-area-inset-bottom))!important;gap:6px!important;padding:0 8px!important}
   #tc button{width:52px;height:52px;font-size:18px;flex:none}
   #tc button.big{width:62px;height:62px}
@@ -18,6 +18,19 @@ html,body{margin:0;height:100%;background:#000;overflow:hidden;font-family:syste
   #ib{bottom:calc(128px + env(safe-area-inset-bottom))!important}
   #ib2{bottom:calc(180px + env(safe-area-inset-bottom))!important}
 }
+/* is-touch 안전장치: 삼성 인터넷·S펜 등 pointer:coarse 판정이 불안한 브라우저용 — JS가 body.is-touch 부여(PC 마우스는 미부여) */
+body.is-touch #tc{position:fixed!important;left:0!important;right:0!important;width:100%!important;box-sizing:border-box!important;display:flex!important;flex-direction:row;justify-content:space-between;align-items:flex-end;bottom:calc(6px + env(safe-area-inset-bottom))!important;gap:6px!important;padding:0 8px!important}
+body.is-touch #tc button{width:52px;height:52px;font-size:18px;flex:none}
+body.is-touch #tc button.big{width:62px;height:62px}
+body.is-touch #tc button[data-k="ArrowUp"]{order:1}
+body.is-touch #tc button[data-k="ArrowDown"]{order:2}
+body.is-touch #tc>span{order:3;flex:1 1 auto!important}
+body.is-touch #tc button[data-k="ArrowLeft"]{order:4}
+body.is-touch #tc button[data-k="ArrowRight"]{order:5}
+body.is-touch #tc button[data-k="Space"]{position:fixed;right:8px;bottom:calc(76px + env(safe-area-inset-bottom));width:110px;height:44px;border-radius:22px;font-size:12px;z-index:8}
+body.is-touch #ib,body.is-touch #ib2{height:44px!important;min-width:110px!important;box-sizing:border-box;padding:0 10px!important;font-size:13px!important;right:8px!important}
+body.is-touch #ib{bottom:calc(128px + env(safe-area-inset-bottom))!important}
+body.is-touch #ib2{bottom:calc(180px + env(safe-area-inset-bottom))!important}
 /* v15 폰 전용 레이아웃: 터치 기기 + 작은 화면에서만 적용 (PC 마우스 환경 무변경) */
 @media (pointer:coarse) and (max-width:900px){
   #m{justify-content:flex-start;overflow-y:auto;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:10px 6px calc(14px + env(safe-area-inset-bottom));box-sizing:border-box}
@@ -449,7 +462,7 @@ else if(WX=='night'){const g=X.createRadialGradient(W/2,H*.8,30,W/2,H*.8,W*.42);
 }
 function togglePause(){if(MP.on)return;if(!paused&&(st=='race'||st=='count')){paused=true;ov('pz','<div><h1 style="font-style:italic">일시정지</h1><p>'+volHTML('pvol')+'</p><button class="bt" id="pres">계속하기 ▶</button><button class="bt" id="pmenu" style="background:#444">메뉴로</button></div>','flex');const e=document.getElementById('pz');e.style.cssText='position:fixed;inset:0;z-index:9;background:rgba(5,7,12,.8);color:#fff;align-items:center;justify-content:center;text-align:center';document.getElementById('pres').onclick=togglePause;document.getElementById('pmenu').onclick=()=>{paused=false;e.style.display='none';mpLeave();champ=null;tourn=null;hideP();M.style.display='flex';st='menu';rp=false;bgStop();refreshMenu()};bindVol(document.getElementById('pz'),'pvol')}else if(paused){paused=false;const e=document.getElementById('pz');if(e)e.style.display='none'}}
 {const tc=document.createElement('div');tc.id='tc';tc.innerHTML='<button data-k="ArrowLeft">◀</button><button data-k="ArrowRight">▶</button><span style="flex:1"></span><button data-k="Space">BOOST</button><button data-k="ArrowDown">▼</button><button data-k="ArrowUp" class="big">▲</button>';tc.style.cssText='position:fixed;left:0;right:0;bottom:10px;z-index:8;display:none;gap:10px;padding:0 14px;box-sizing:border-box';document.body.appendChild(tc);
-const stl=document.createElement('style');stl.textContent='#tc button{width:64px;height:64px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(20,24,32,.45);color:#fff;font-size:22px;font-weight:900;touch-action:none;-webkit-user-select:none;user-select:none}#tc button.big{width:80px;height:80px;background:rgba(200,20,30,.55)}#tc button.on{background:rgba(255,210,0,.65);color:#111}@media(pointer:coarse) and (hover:none){#tc{display:flex!important}}';document.head.appendChild(stl);
+const stl=document.createElement('style');stl.textContent='#tc button{width:64px;height:64px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(20,24,32,.45);color:#fff;font-size:22px;font-weight:900;touch-action:none;-webkit-user-select:none;user-select:none}#tc button.big{width:80px;height:80px;background:rgba(200,20,30,.55)}#tc button.on{background:rgba(255,210,0,.65);color:#111}@media(pointer:coarse){#tc{display:flex!important}}body.is-touch #tc{display:flex!important}';document.head.appendChild(stl);if(matchMedia('(pointer:coarse)').matches||navigator.maxTouchPoints>0)document.body.classList.add('is-touch');
 tc.querySelectorAll('button').forEach(b=>{const k=b.dataset.k,on=e=>{e.preventDefault();keys[k]=1;b.classList.add('on');snd()},off=e=>{e.preventDefault();keys[k]=0;b.classList.remove('on')};b.addEventListener('pointerdown',on);b.addEventListener('pointerup',off);b.addEventListener('pointercancel',off);b.addEventListener('pointerleave',off)});
 const pb=document.createElement('button');pb.id='pb';pb.textContent='⏸';pb.style.cssText='position:fixed;top:10px;right:12px;z-index:8;width:44px;height:44px;border-radius:50%;border:2px solid rgba(255,255,255,.5);background:rgba(20,24,32,.45);color:#fff;font-size:18px';pb.onclick=()=>togglePause();document.body.appendChild(pb);
 const vb=document.createElement('button');vb.id='vb';vb.textContent='시점';vb.style.cssText='position:fixed;top:10px;right:64px;z-index:8;height:44px;padding:0 14px;border-radius:22px;border:2px solid rgba(255,255,255,.5);background:rgba(20,24,32,.45);color:#fff;font-weight:700';vb.onclick=()=>{view3=!view3;sv('zen_view',view3?1:0)};document.body.appendChild(vb);const rb=document.createElement('button');rb.id='rb';rb.textContent='리셋(R)';rb.style.cssText='position:fixed;top:10px;left:12px;z-index:8;height:44px;padding:0 14px;border-radius:22px;border:2px solid rgba(255,255,255,.5);background:rgba(20,24,32,.45);color:#fff;font-weight:700';rb.onclick=()=>resetCar();document.body.appendChild(rb)}
