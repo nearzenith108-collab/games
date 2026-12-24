@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>크리스마스 3D 마블 // 이동 게이지 3D 전략 에디션 v29</title>
+  <title>크리스마스 3D 마블 // 이동 게이지 3D 전략 에디션 v34</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
@@ -5698,13 +5698,13 @@ input[type="range"]{min-height:44px;touch-action:pan-x}
 })();
 </script>
 <script>
-/* ===== v27 온라인 멀티플레이 (호스트 권위 방식 · 기기별 1~3명 · 로비 순서 섞기/조정) =====
+/* ===== v34 온라인 멀티플레이 (호스트 권위 방식 · 기기별 1~3명 · 로비 순서 섞기/조정 · 재입장) =====
    호스트 기기가 실제 게임을 진행하고, 다른 기기는 상태 스냅샷을 받아 화면을 미러링합니다.
    자기 차례인 사람만 조작을 보낼 수 있고, 호스트가 검증 후 대신 실행합니다. */
 (function(){
 'use strict';
 const NetRoom=(()=>{
-const BR=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'],LIB=['https://unpkg.com/mqtt@5/dist/mqtt.min.js','https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js'],KEYS=['nm','nms','at','cfg','go','st','act'];
+const BR=['wss://broker.emqx.io:8084/mqtt','wss://broker.hivemq.com:8884/mqtt'],LIB=['https://unpkg.com/mqtt@5/dist/mqtt.min.js','https://cdn.jsdelivr.net/npm/mqtt@5/dist/mqtt.min.js'],KEYS=['nm','nms','at','cfg','go','st','act','rj','map'];
 function loadLib(){return new Promise((ok,no)=>{if(window.mqtt)return ok();let i=0;const t=()=>{if(i>=LIB.length)return no(new Error('통신 부품을 불러오지 못했습니다. 인터넷 연결을 확인해 주세요.'));const s=document.createElement('script');s.src=LIB[i++];s.onload=()=>window.mqtt?ok():t();s.onerror=t;document.head.appendChild(s)};t()})}
 async function join(code){await loadLib();
 const id=Date.now().toString(36)+Math.random().toString(36).slice(2,6),topic='christmasmarble/v1/'+code,me={peer:id,kind:'viewer',sameTab:true,presence:{},t:0},peers=new Map([[id,me]]),seen=new Map(),cbs=[],cls=[];
@@ -5732,7 +5732,7 @@ return{join}})();
 const $=id=>document.getElementById(id);
 const MP={on:false,host:false,me:-1,mine:[],myCount:1,lobbyCount:1,myNicks:[],room:null,peers:[],nm:'',code:'',epoch:0,roster:[],started:false,
   cfg:{mode:'strategy',rounds:15},order:[],hostPeer:null,snapTimer:null,keepTimer:null,lastSnap:null,snapSeq:0,lastSnapSeq:0,seenActs:new Set(),
-  sig:{},joinedAt:0};
+  sig:{},joinedAt:0,execInternal:0,ackActs:{},pendingAct:null,actQueue:[],resendTimer:null,goneKey:'',goneSince:0,skipping:false,rejoinSentFor:0};
 const MODE_LABEL={strategy:'⚔️ 전략 승부사',casual:'🎅 가족 표준',coop:'🎁 산타 선물 배달',quiz:'🧠 퀴즈 왕',speed:'🏃 땅따먹기 스피드',nobankrupt:'💝 파산 없는 가족',bingo:'🎯 미션 빙고'};
 const cleanNick=s=>String(s||'').replace(/[^\p{L}\p{N} _.-]/gu,'').trim().slice(0,8);
 const cleanCode=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,10);
@@ -5744,6 +5744,51 @@ function mpDeviceNicks(p){
 }
 function mpPlayers(){return MP.peers.filter(p=>p.presence&&(p.presence.nm||(Array.isArray(p.presence.nms)&&p.presence.nms.length))).sort((a,b)=>((a.presence.at||0)-(b.presence.at||0))||(a.peer<b.peer?-1:1))}
 function mpMePeer(){return MP.peers.find(p=>p.sameTab)}
+/* v34 재입장: 명단을 기기 단위로 묶고, 같은 닉네임 조합의 끊긴 기기와 맞춘다. */
+const mpBaseNick=n=>cleanNick(String(n||'').replace(/#\d+$/,''));
+function mpRosterGroups(roster){
+  const groups=new Map();
+  (roster||[]).forEach((r,i)=>{if(!groups.has(r.p))groups.set(r.p,[]);groups.get(r.p).push({r,i})});
+  groups.forEach(list=>list.sort((a,b)=>(a.r.slot|0)-(b.r.slot|0)));
+  return groups;
+}
+function mpMatchRejoin(nms,roster,connectedPeers){
+  const want=(nms||[]).map(mpBaseNick).filter(Boolean);
+  if(!want.length)return null;
+  for(const [peerId,list] of mpRosterGroups(roster)){
+    if(connectedPeers&&connectedPeers.has(peerId))continue; /* 원래 기기가 살아 있으면 가로채기 금지 */
+    const names=list.map(x=>mpBaseNick(x.r.nm));
+    if(names.length===want.length&&names.every((n,i)=>n===want[i]))return{peerId,list};
+  }
+  return null;
+}
+function mpApplyRosterMap(map){
+  if(!map||map.epoch!==MP.epoch||!Array.isArray(map.roster)||map.roster.length!==MP.roster.length)return false;
+  let changed=false;
+  map.roster.forEach((r,i)=>{if(MP.roster[i]&&r&&r.p&&MP.roster[i].p!==r.p){MP.roster[i].p=r.p;MP.roster[i].key=r.key||MP.roster[i].key;changed=true}});
+  const me=mpMePeer();
+  if(me){MP.mine=MP.roster.map((r,i)=>r.p===me.peer?i:-1).filter(i=>i>=0);if(MP.mine.length)MP.me=MP.mine[0]}
+  if(changed)mpPill();
+  return changed;
+}
+function mpHostApproveRejoins(){
+  if(!MP.host||!MP.started||!MP.room)return;
+  const connected=new Set(MP.peers.map(p=>p.peer));
+  const rosterPeers=new Set(MP.roster.map(r=>r.p));
+  MP.peers.forEach(peer=>{
+    const rj=peer.presence&&peer.presence.rj;
+    if(!rj||rj.epoch!==MP.epoch||rosterPeers.has(peer.peer))return;
+    const hit=mpMatchRejoin(rj.nms,MP.roster,connected);
+    if(!hit)return;
+    hit.list.forEach(({r})=>{r.p=peer.peer;r.key=peer.peer+':'+(r.slot|0)});
+    MP.goneKey='';MP.goneSince=0;
+    const map={epoch:MP.epoch,roster:MP.roster.map(r=>({p:r.p,nm:r.nm,preset:r.preset,device:r.device,slot:r.slot,key:r.key})),
+      host:MP.hostPeer,mode:game.mode,rounds:game.maxRounds,giftTargets:game.giftTargets.slice()};
+    MP.room.presence({map});
+    setToast('🌐 '+hit.list.map(x=>x.r.nm).join('·')+'님이 다시 들어와 이어서 합니다.');
+    mpBroadcast();
+  });
+}
 function mpPlan(pls){
   const taken=new Set(),plan=[];
   pls.forEach((p,deviceIdx)=>{
@@ -5850,6 +5895,8 @@ function mpStopTimers(){
 addEventListener('pagehide',mpStopTimers);
 function mpLeaveRoom(){
   mpStopTimers();
+  if(MP.resendTimer){clearInterval(MP.resendTimer);MP.resendTimer=null}
+  MP.pendingAct=null;MP.actQueue=[];MP.ackActs={};MP.goneKey='';MP.goneSince=0;MP.rejoinSentFor=0;
   if(MP.room)MP.room.leave();
   MP.room=null;MP.peers=[];MP.on=false;MP.started=false;MP.mine=[];MP.me=-1;MP.host=false;MP.order=[];MP.hostPeer=null;
   $('mp-overlay').style.display='none';$('mp-join-form').style.display='block';$('mp-lobby').style.display='none';mpMsg('');
@@ -5918,14 +5965,34 @@ function mpHostStart(){
 }
 function mpOnPeers(){
   if(!MP.started){
+    const me=mpMePeer();
+    /* v34 재입장 승인(map)을 받으면 원래 선수로 이어서 시작 */
+    const mapPeer=MP.peers.find(p=>p.presence&&p.presence.map&&me&&Array.isArray(p.presence.map.roster)&&p.presence.map.roster.some(r=>r.p===me.peer));
+    if(mapPeer){
+      const map=mapPeer.presence.map;
+      mpBegin({e:map.epoch,mode:map.mode,rounds:map.rounds,giftTargets:map.giftTargets,host:map.host,roster:map.roster});
+      const hostPeer=MP.peers.find(p=>p.peer===MP.hostPeer);
+      if(MP.started&&hostPeer&&hostPeer.presence.st)mpApply(hostPeer.presence.st);
+      return;
+    }
     mpRenderLobby();
-    const pls=mpPlayers(),go=pls[0]&&pls[0].presence.go;
-    if(go&&go.e>MP.epoch)mpBegin(go);
+    const pls=mpPlayers(),go=pls.map(p=>p.presence.go).find(g=>g&&g.e>MP.epoch);
+    if(go){
+      if(me&&go.roster.some(r=>r.p===me.peer)){mpBegin(go);return}
+      /* 진행 중인 판: 같은 닉네임 조합의 끊긴 선수가 있으면 재입장 요청 */
+      const connected=new Set(MP.peers.map(p=>p.peer));
+      const hit=mpMatchRejoin(MP.myNicks,go.roster,connected);
+      if(hit&&MP.room){
+        if(MP.rejoinSentFor!==go.e){MP.rejoinSentFor=go.e;MP.room.presence({rj:{epoch:go.e,nms:MP.myNicks.slice()}})}
+        mpMsg('진행 중인 판에 다시 들어가는 중… 호스트 확인을 기다려 주세요.');
+      }else mpMsg('이미 게임이 진행 중이에요. 같은 닉네임으로 다시 들어오면 이어서 할 수 있어요.');
+    }
     return;
   }
-  if(MP.host){mpProcessActs()}
+  if(MP.host){mpHostApproveRejoins();mpProcessActs();mpMaybeSkipDisconnected()}
   else{
     const hostPeer=MP.peers.find(p=>p.peer===MP.hostPeer);
+    if(hostPeer&&hostPeer.presence.map)mpApplyRosterMap(hostPeer.presence.map);
     if(hostPeer&&hostPeer.presence.st)mpApply(hostPeer.presence.st);
     mpPill();
   }
@@ -5938,6 +6005,7 @@ function mpBegin(go){
   MP.epoch=go.e;MP.roster=go.roster.map(r=>({p:r.p,nm:cleanNick(r.nm)||'플레이어',preset:Math.max(0,Math.min(3,r.preset|0)),device:r.device|0,slot:r.slot|0,key:r.key||''}));
   MP.hostPeer=go.host||(MP.roster[0]&&MP.roster[0].p)||null;
   MP.mine=mine;MP.me=mine[0];MP.host=me.peer===MP.hostPeer;MP.on=true;MP.started=true;MP.sig={};MP.lastSnapSeq=0;
+  MP.seenActs=new Set();MP.ackActs={};MP.pendingAct=null;MP.actQueue=[];MP.goneKey='';MP.goneSince=0;MP.execInternal=0;
   game.mode=MODE_LABEL[go.mode]?go.mode:'strategy';
   game.maxRounds=game.mode==='speed'?8:(Number(go.rounds)||15);
   game.giftTargets=Array.isArray(go.giftTargets)?go.giftTargets.slice():[];
@@ -5953,6 +6021,7 @@ function mpBegin(go){
   setToast('🌐 온라인 게임 시작! '+game.players.map(p=>p.name).join(' → ')+' 순서예요. '+(MP.mine.includes(0)?game.players[0].name+'님 차례부터 시작합니다!':game.players[0].name+'님 차례를 기다려 주세요.'));
   $('mp-pill').style.display='flex';mpPill();
   if(MP.host){mpStopTimers();mpBroadcast();MP.snapTimer=setInterval(mpBroadcast,400);MP.keepTimer=setInterval(mpKeepAlive,3000)}
+  else if(!MP.resendTimer){MP.resendTimer=setInterval(()=>{if(MP.pendingAct&&MP.room)MP.room.presence({act:MP.pendingAct})},1200)}
 }
 function mpPill(){
   if(!MP.on)return;
@@ -5961,14 +6030,14 @@ function mpPill(){
   const curGone=MP.started&&cur&&!MP.peers.some(p=>MP.roster[game.currentTurn]&&p.peer===MP.roster[game.currentTurn].p);
   const myNames=MP.mine.map(i=>MP.roster[i]&&MP.roster[i].nm).filter(Boolean).join('·');
   $('mp-pill-text').textContent='🌐 방 '+MP.code.toUpperCase()+' · 이 기기: '+myNames+
-    (hostGone?' · ⚠️ 호스트 연결 끊김':game.phase==='GAMEOVER'?' · 게임 종료':cur?(MP.mine.includes(game.currentTurn)?' · 🎲 '+cur.name+'님 차례 (이 기기)!':' · '+cur.name+'님 차례'+(curGone?' (연결 끊김'+(MP.host?' · 호스트가 대신 조작 가능':'')+')':'')):'');
+    (hostGone?' · ⚠️ 호스트 연결 끊김':game.phase==='GAMEOVER'?' · 게임 종료':cur?(MP.mine.includes(game.currentTurn)?' · 🎲 '+cur.name+'님 차례 (이 기기)!':' · '+cur.name+'님 차례'+(curGone?' (연결 끊김 · 차례 건너뜀)':'')):'');
 }
 /* ---------- 호스트: 상태 스냅샷 방송 ---------- */
 function btnList(el){return el?[...el.querySelectorAll('button')].map(b=>({h:b.innerHTML,c:b.className,d:!!b.disabled})):[]}
 function mpSnapshot(){
   const modal=$('action-modal'),tac=$('tactical-adjust-bar'),pill=$('dice-result-pill'),eq=$('movement-equation'),tea=$('tile-event-anim');
   return{
-    q:++MP.snapSeq,epoch:MP.epoch,phase:game.phase,currentTurn:game.currentTurn,round:game.round,maxRounds:game.maxRounds,mode:game.mode,
+    q:(MP.snapSeq=Math.max(Date.now(),MP.snapSeq+1)),epoch:MP.epoch,roster:MP.roster.map(r=>({p:r.p,nm:r.nm,preset:r.preset,device:r.device,slot:r.slot,key:r.key})),ack:Object.assign({},MP.ackActs),phase:game.phase,currentTurn:game.currentTurn,round:game.round,maxRounds:game.maxRounds,mode:game.mode,
     market:game.market,giftTargets:game.giftTargets,giftsDelivered:game.giftsDelivered,gaugeOrder:game.gaugeOrder,
     players:game.players.map(p=>({name:p.name,money:p.money,tileIndex:p.tileIndex,skipTurns:p.skipTurns,bankrupt:!!p.bankrupt,
       tacticsCount:p.tacticsCount,shieldCount:p.shieldCount,missions:p.missions,quizPrize:p.quizPrize||0,quizCards:p.quizCards||[],
@@ -5987,7 +6056,37 @@ function mpSnapshot(){
     setup:game.phase==='GAMEOVER'?{d:$('setup-overlay').style.display,h:$('setup-box').innerHTML}:null
   };
 }
-function mpBroadcast(){if(MP.host&&MP.room&&MP.started){try{const st=mpSnapshot();MP.lastSnap=st;MP.room.presence({st})}catch(e){}}mpPill()}
+function mpBroadcast(){if(MP.host&&MP.room&&MP.started){try{mpMaybeSkipDisconnected()}catch(e){}try{const st=mpSnapshot();MP.lastSnap=st;MP.room.presence({st})}catch(e){}}mpPill()}
+/* v34: 연결 끊긴 선수는 재산·말을 그대로 두고 차례만 자동으로 건너뛴다.
+   호스트가 대신 누르지 않으며, 재입장하면 그 차례부터 다시 조작할 수 있다. */
+function mpMaybeSkipDisconnected(){
+  if(!MP.host||!MP.started||MP.skipping||game.phase==='GAMEOVER')return;
+  const cur=MP.roster[game.currentTurn],player=game.players[game.currentTurn];
+  if(!cur||!player||player.bankrupt){MP.goneKey='';MP.goneSince=0;return}
+  if(MP.peers.some(p=>p.peer===cur.p)){MP.goneKey='';MP.goneSince=0;return}
+  const key=MP.epoch+':'+game.round+':'+game.currentTurn;
+  const now=Date.now();
+  if(MP.goneKey!==key){MP.goneKey=key;MP.goneSince=now;return}
+  if(now-MP.goneSince<4000)return; /* 잠깐 끊김·재입장 여유 */
+  const connectedAlive=MP.roster.some((r,i)=>game.players[i]&&!game.players[i].bankrupt&&MP.peers.some(p=>p.peer===r.p));
+  if(!connectedAlive)return;
+  const nextBtn=$('next-turn-confirm');
+  const nextVisible=!!(nextBtn&&nextBtn.style.display!=='none');
+  const tac=$('tactical-adjust-bar');
+  const tacVisible=!!(tac&&tac.style.display!=='none'&&tac.style.display!=='');
+  const waiting=nextVisible||game.phase==='IDLE'||game.phase==='MODAL'||(game.phase==='RESULT_PAUSE'&&tacVisible);
+  if(!waiting)return; /* 이동·굴림 애니메이션 중에는 끝나길 기다림 */
+  MP.skipping=true;
+  try{
+    const modal=$('action-modal');if(modal)modal.style.display='none';
+    if(tac)tac.style.display='none';
+    const fin=$('finance-overlay');if(fin)fin.style.display='none';
+    setToast('⏭️ '+player.name+'님 연결이 끊겨 이번 차례를 건너뜁니다. 다시 들어오면 이어서 할 수 있어요.');
+    MP.goneKey='';MP.goneSince=0;
+    if(nextVisible){MP.execInternal++;try{nextBtn.click()}finally{MP.execInternal--}}
+    else doNextTurn();
+  }finally{MP.skipping=false}
+}
 function mpKeepAlive(){if(MP.host&&MP.room&&MP.started&&MP.lastSnap){try{MP.room.presence({st:MP.lastSnap})}catch(e){}}}
 /* ---------- 비호스트: 스냅샷 적용 ---------- */
 function setBtns(el,list){
@@ -6004,6 +6103,13 @@ function hopMesh(p,toTile){
 function mpApply(st){
   if(!st||st.epoch!==MP.epoch||st.q<=MP.lastSnapSeq)return;
   MP.lastSnapSeq=st.q;
+  if(Array.isArray(st.roster))mpApplyRosterMap({epoch:st.epoch,roster:st.roster});
+  const mePeer=mpMePeer();
+  if(mePeer&&st.ack&&MP.pendingAct&&st.ack[mePeer.peer]===MP.pendingAct.id){
+    MP.pendingAct=null;
+    const nxt=MP.actQueue.shift();
+    if(nxt){MP.pendingAct=nxt;if(MP.room)MP.room.presence({act:nxt})}
+  }
   game.phase=st.phase;game.currentTurn=st.currentTurn;game.round=st.round;game.maxRounds=st.maxRounds;
   game.market=st.market||game.market;game.giftTargets=st.giftTargets||[];game.giftsDelivered=st.giftsDelivered||0;
   if(JSON.stringify(st.gaugeOrder)!==JSON.stringify(game.gaugeOrder)){
@@ -6053,11 +6159,23 @@ function mpApply(st){
   updatePlayersUI();mpPill();
 }
 /* ---------- 조작 전송/실행 ---------- */
+function mpCtxSig(kind,tile){
+  const txt=el=>el?[...el.querySelectorAll('button')].map(b=>b.textContent.trim()).join('|'):'';
+  if(kind==='tac')return 'tac:'+($('tactical-adjust-title')?$('tactical-adjust-title').textContent.trim():'')+':'+txt($('tactical-adjust-btns'));
+  if(kind==='modalOpt'||kind==='modalFoot')return kind+':'+($('modal-title')?$('modal-title').textContent.trim():'')+':'+txt($('modal-options'))+':'+txt($('modal-footer'));
+  if(kind==='sell')return 'sell:'+tile;
+  return kind;
+}
 function mpSendAct(kind,idx,tile){
   if(!MP.room)return;
-  const act={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),kind,idx:idx|0,tile:tile==null?null:tile|0,gauge:Math.max(0,Math.min(100,game.gaugeValue||0))};
+  const act={id:Date.now().toString(36)+Math.random().toString(36).slice(2,7),kind,idx:idx|0,tile:tile==null?null:tile|0,
+    gauge:Math.max(0,Math.min(100,game.gaugeValue||0)),
+    epoch:MP.epoch,turn:game.currentTurn,phase:game.phase,ctx:mpCtxSig(kind,tile)};
+  if(MP.pendingAct){if(MP.actQueue.length<4)MP.actQueue.push(act);return} /* ack 전 덮임 방지: 줄 세우기 */
+  MP.pendingAct=act;
   MP.room.presence({act});
 }
+const MP_ACT_PHASE={roll:'IDLE',loan:'IDLE',sell:'IDLE',tac:'RESULT_PAUSE',modalOpt:'MODAL',modalFoot:'MODAL'};
 function mpProcessActs(){
   const hostPeerId=MP.hostPeer;
   const deviceIds=[...new Set(MP.roster.map(r=>r.p))];
@@ -6065,10 +6183,17 @@ function mpProcessActs(){
     if(peerId===hostPeerId)return; /* 호스트 기기 조작은 로컬 실행 */
     const peer=MP.peers.find(p=>p.peer===peerId);
     const act=peer&&peer.presence.act;
-    if(!act||!act.id||MP.seenActs.has(act.id))return;
-    MP.seenActs.add(act.id);
+    if(!act||!act.id)return;
+    if(MP.seenActs.has(act.id)){MP.ackActs[peerId]=act.id;return}
     const cur=MP.roster[game.currentTurn];
-    if(!cur||cur.p!==peerId)return; /* 현재 차례 선수를 맡은 기기만 */
+    const nextBtn=$('next-turn-confirm');
+    const valid=act.epoch===MP.epoch&&act.turn===game.currentTurn&&!!cur&&cur.p===peerId&&
+      (act.kind==='next'?!!(nextBtn&&nextBtn.style.display!=='none')
+        :act.phase===MP_ACT_PHASE[act.kind]&&game.phase===MP_ACT_PHASE[act.kind])&&
+      act.ctx===mpCtxSig(act.kind,act.tile);
+    MP.ackActs[peerId]=act.id; /* 실행이든 거부든 ack해 재전송을 멈춤 */
+    if(!valid)return; /* 늦은·어긋난 액션 거부 (중복 기록은 남기지 않음) */
+    MP.seenActs.add(act.id); /* 검증 통과 후에만 중복 기록 */
     try{mpExecAct(act)}catch(e){console.error('mp act',e)}
     setTimeout(mpBroadcast,60);
   });
@@ -6076,6 +6201,8 @@ function mpProcessActs(){
 function clickIdx(el,idx){const b=el&&el.querySelectorAll('button')[idx];if(b&&!b.disabled)b.click()}
 function mpExecAct(act){
   const player=game.players[game.currentTurn];if(!player)return;
+  MP.execInternal++; /* v34: 검증된 게스트 액션의 내부 실행만 권한 가로채기 통과 */
+  try{
   if(act.kind==='roll'){if(game.phase==='IDLE'){game.gaugeValue=Math.max(0,Math.min(100,Number(act.gauge)||0));rollJuryeongguWithPower()}}
   else if(act.kind==='tac')clickIdx($('tactical-adjust-btns'),act.idx);
   else if(act.kind==='modalOpt')clickIdx($('modal-options'),act.idx);
@@ -6093,12 +6220,11 @@ function mpExecAct(act){
     setToast('🏠 '+player.name+'님이 ['+tile.name+'] 건물을 한 단계 팔아 '+gain+'만원을 마련했습니다.');
     updatePlayersUI();refreshFinanceButtons();
   }
+  }finally{MP.execInternal--}
 }
 function mpCanAct(){
-  if(MP.mine.includes(game.currentTurn))return true;
-  /* 현재 차례인 사람이 연결이 끊겼으면 호스트가 대신 조작해 게임이 멈추지 않게 */
-  if(MP.host&&MP.roster[game.currentTurn]&&!MP.peers.some(p=>p.peer===MP.roster[game.currentTurn].p))return true;
-  return false;
+  /* v34: 호스트도 남의 차례는 누를 수 없다. 끊긴 차례는 자동 건너뛰기로 처리. */
+  return MP.mine.includes(game.currentTurn);
 }
 function mpWaitToast(){
   const cur=game.players[game.currentTurn];
@@ -6106,8 +6232,14 @@ function mpWaitToast(){
 }
 document.addEventListener('click',e=>{
   if(!MP.on||!MP.started)return;
+  if(MP.execInternal>0)return; /* 검증된 내부 실행은 그대로 통과 */
   const t=e.target;
   const hit=sel=>t.closest&&t.closest(sel);
+  if((hit('#btn-new-game')||hit('#setup-overlay button'))&&game.phase!=='GAMEOVER'){
+    e.preventDefault();e.stopPropagation();
+    setToast('🌐 온라인 게임 중에는 새 게임을 시작할 수 없어요. 나가려면 위쪽 나가기 버튼을 눌러 주세요.');
+    return;
+  }
   let kind=null,idx=0,tile=null;
   if(hit('#btn-pause')){e.preventDefault();e.stopPropagation();setToast('🌐 온라인 게임에서는 일시멈춤을 쓸 수 없어요.');return}
   if(hit('#btn-roll'))kind='roll';
