@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
-  <title>크리스마스 3D 마블 // 이동 게이지 3D 전략 에디션 v34</title>
+  <title>크리스마스 3D 마블 // 이동 게이지 3D 전략 에디션 v35</title>
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;600;800&display=swap" rel="stylesheet">
@@ -5718,12 +5718,12 @@ let first;const ready=new Promise((ok,no)=>{first=ok;setTimeout(()=>{if(!cls.som
 BR.forEach((u,k)=>{const c=mqtt.connect(u,{clientId:'cmarble_'+id+'_'+k,reconnectPeriod:2000,connectTimeout:8000,keepalive:30,clean:true});cls.push(c);
 c.on('connect',()=>{c.subscribe(topic,{qos:0},()=>{});c.ok=true;first();pub({d:me.presence});fire()});
 c.on('close',()=>{c.ok=false;fire()});c.on('error',()=>{});c.on('message',(t,b)=>recv(b))});
-const hb=setInterval(()=>{pub({d:me.presence});const n=Date.now();let ch=false;peers.forEach((p,k)=>{if(p!==me&&n-p.t>8000){peers.delete(k);ch=true}});if(cls.some(c=>c.ok)){bad=0;warned=false}else if(++bad>=4&&!warned){warned=true;if(dsc)try{dsc()}catch(e){}}if(ch)fire()},1500);
+const hb=setInterval(()=>{pub({d:me.presence});const n=Date.now();let ch=false;peers.forEach((p,k)=>{if(p!==me&&n-p.t>20000){peers.delete(k);ch=true}});if(cls.some(c=>c.ok)){bad=0;warned=false}else if(++bad>=4&&!warned){warned=true;if(dsc)try{dsc()}catch(e){}}if(ch)fire()},1500);
 const stop=()=>{dead=true;clearInterval(hb);cls.forEach(c=>{try{c.end(false)}catch(e){}})};
 try{await ready}catch(e){stop();throw e}
 const room={total:BR.length,up:()=>cls.filter(c=>c.ok).length,
 onPeers(cb,d){cbs.push(cb);dsc=d;return()=>{const i=cbs.indexOf(cb);if(i>=0)cbs.splice(i,1)}},
-presence(d){Object.assign(me.presence,d);pub({d});if('go' in d||'nm' in d||'cfg' in d||'st' in d||'act' in d)fire();return Promise.resolve()},
+presence(d){Object.assign(me.presence,d);pub({d});if('go' in d||'nm' in d||'cfg' in d||'st' in d||'act' in d||'rj' in d||'map' in d)fire();return Promise.resolve()},
 leave(){if(dead)return Promise.resolve();pub({b:1});stop();return Promise.resolve()}};
 addEventListener('pagehide',()=>room.leave());
 return room}
@@ -5732,7 +5732,7 @@ return{join}})();
 const $=id=>document.getElementById(id);
 const MP={on:false,host:false,me:-1,mine:[],myCount:1,lobbyCount:1,myNicks:[],room:null,peers:[],nm:'',code:'',epoch:0,roster:[],started:false,
   cfg:{mode:'strategy',rounds:15},order:[],hostPeer:null,snapTimer:null,keepTimer:null,lastSnap:null,snapSeq:0,lastSnapSeq:0,seenActs:new Set(),
-  sig:{},joinedAt:0,execInternal:0,ackActs:{},pendingAct:null,actQueue:[],resendTimer:null,goneKey:'',goneSince:0,skipping:false,rejoinSentFor:0};
+  sig:{},joinedAt:0,atBumped:false,execInternal:0,ackActs:{},pendingAct:null,pendingActAt:0,pendingResends:0,actQueue:[],resendTimer:null,goneKey:'',goneSince:0,skipping:false,rejoinSentFor:0};
 const MODE_LABEL={strategy:'⚔️ 전략 승부사',casual:'🎅 가족 표준',coop:'🎁 산타 선물 배달',quiz:'🧠 퀴즈 왕',speed:'🏃 땅따먹기 스피드',nobankrupt:'💝 파산 없는 가족',bingo:'🎯 미션 빙고'};
 const cleanNick=s=>String(s||'').replace(/[^\p{L}\p{N} _.-]/gu,'').trim().slice(0,8);
 const cleanCode=s=>String(s||'').toLowerCase().replace(/[^a-z0-9]/g,'').slice(0,10);
@@ -5742,7 +5742,10 @@ function mpDeviceNicks(p){
   const nms=raw.slice(0,3).map(cleanNick).filter(Boolean);
   return nms.length?nms:['플레이어'];
 }
-function mpPlayers(){return MP.peers.filter(p=>p.presence&&(p.presence.nm||(Array.isArray(p.presence.nms)&&p.presence.nms.length))).sort((a,b)=>((a.presence.at||0)-(b.presence.at||0))||(a.peer<b.peer?-1:1))}
+function mpPlayers(){return MP.peers.filter(p=>p.presence&&(p.presence.nm||(Array.isArray(p.presence.nms)&&p.presence.nms.length))).sort((a,b)=>((a.presence.at||1e18)-(b.presence.at||1e18))||(a.peer<b.peer?-1:1))}
+/* v35 로비 호스트 고정: 새 기기는 기존 피어들보다 뒤인 at으로 입장하고, 늦게 보인 기존 피어가 있으면 딱 한 번 at을 올려 재방송한다. */
+function mpJoinAt(){const others=MP.peers.filter(p=>!p.sameTab&&p.presence&&Number(p.presence.at)>0);const base=Math.max(Date.now(),MP.joinedAt||0);return others.length?Math.max(base,...others.map(p=>Number(p.presence.at)+1)):base}
+function mpFixJoinAt(){if(!MP.room||MP.started||MP.atBumped)return false;const others=MP.peers.filter(p=>!p.sameTab&&p.presence&&Number(p.presence.at)>0);if(!others.length)return false;const want=Math.max(MP.joinedAt||0,...others.map(p=>Number(p.presence.at)+1));if(want<=MP.joinedAt)return false;MP.atBumped=true;MP.joinedAt=want;MP.room.presence({at:want});return true}
 function mpMePeer(){return MP.peers.find(p=>p.sameTab)}
 /* v34 재입장: 명단을 기기 단위로 묶고, 같은 닉네임 조합의 끊긴 기기와 맞춘다. */
 const mpBaseNick=n=>cleanNick(String(n||'').replace(/#\d+$/,''));
@@ -5867,10 +5870,12 @@ async function mpJoin(){
   if(!code){mpMsg('방 비밀번호를 입력해 주세요.');return}
   mpMsg('서버에 연결하는 중…');$('mp-join').disabled=true;
   try{
-    MP.room=await NetRoom.join(code);MP.myNicks=nms;MP.nm=nms[0];MP.code=code;MP.joinedAt=Date.now();
+    MP.room=await NetRoom.join(code);MP.myNicks=nms;MP.nm=nms[0];MP.code=code;MP.joinedAt=Date.now();MP.atBumped=false;
     try{localStorage.setItem('cmarble_nm',nms[0]);localStorage.setItem('cmarble_nms',JSON.stringify(nms))}catch(e){}
     MP.room.onPeers(ch=>{MP.peers=ch.peers;mpOnPeers()},()=>mpMsg('연결이 끊겼습니다. 인터넷을 확인해 주세요.'));
-    await MP.room.presence({nm:nms[0],nms,at:MP.joinedAt,cfg:MP.cfg});
+    MP.joinedAt=mpJoinAt();
+    await MP.room.presence({nm:nms[0],nms,at:MP.joinedAt});
+    if(mpFixJoinAt())await MP.room.presence({at:MP.joinedAt});
     MP.lobbyCount=MP.myCount;mpSetCountUI(MP.lobbyCount,true);mpFillNickInputs(nms,true);
     $('mp-join-form').style.display='none';$('mp-lobby').style.display='block';
     mpMsg('');mpRenderLobby();
@@ -5896,7 +5901,7 @@ addEventListener('pagehide',mpStopTimers);
 function mpLeaveRoom(){
   mpStopTimers();
   if(MP.resendTimer){clearInterval(MP.resendTimer);MP.resendTimer=null}
-  MP.pendingAct=null;MP.actQueue=[];MP.ackActs={};MP.goneKey='';MP.goneSince=0;MP.rejoinSentFor=0;
+  MP.pendingAct=null;MP.pendingActAt=0;MP.pendingResends=0;MP.actQueue=[];MP.ackActs={};MP.atBumped=false;MP.goneKey='';MP.goneSince=0;MP.rejoinSentFor=0;
   if(MP.room)MP.room.leave();
   MP.room=null;MP.peers=[];MP.on=false;MP.started=false;MP.mine=[];MP.me=-1;MP.host=false;MP.order=[];MP.hostPeer=null;
   $('mp-overlay').style.display='none';$('mp-join-form').style.display='block';$('mp-lobby').style.display='none';mpMsg('');
@@ -5908,6 +5913,7 @@ function mpRenderLobby(){
   MP.host=!!(hostPeer&&me&&hostPeer.peer===me.peer);
   const hostCfg=hostPeer&&hostPeer.presence.cfg;
   if(!MP.host&&hostCfg){MP.cfg={mode:hostCfg.mode||'strategy',rounds:Number(hostCfg.rounds||15)};$('mp-mode').value=MP.cfg.mode;$('mp-rounds').value=String(MP.cfg.rounds);if(Array.isArray(hostCfg.ord))MP.order=hostCfg.ord.slice()}
+  if(MP.host&&MP.room&&!hostCfg)MP.room.presence({cfg:{mode:MP.cfg.mode,rounds:MP.cfg.rounds,ord:MP.order.slice()}}); /* v35: 호스트만 cfg 방송 */
   const plan=mpOrderedPlan(pls);
   $('mp-mode').disabled=!MP.host;$('mp-rounds').disabled=!MP.host;
   $('mp-room-line').innerHTML='방 비밀번호: <b style="color:#fde047;font-size:19px">'+MP.code.toUpperCase()+'</b> · 가족들에게 이 비밀번호를 알려주세요'+(MP.room?' · 서버 연결 '+MP.room.up()+'/'+MP.room.total:'');
@@ -5965,6 +5971,7 @@ function mpHostStart(){
 }
 function mpOnPeers(){
   if(!MP.started){
+    mpFixJoinAt();
     const me=mpMePeer();
     /* v34 재입장 승인(map)을 받으면 원래 선수로 이어서 시작 */
     const mapPeer=MP.peers.find(p=>p.presence&&p.presence.map&&me&&Array.isArray(p.presence.map.roster)&&p.presence.map.roster.some(r=>r.p===me.peer));
@@ -6005,7 +6012,7 @@ function mpBegin(go){
   MP.epoch=go.e;MP.roster=go.roster.map(r=>({p:r.p,nm:cleanNick(r.nm)||'플레이어',preset:Math.max(0,Math.min(3,r.preset|0)),device:r.device|0,slot:r.slot|0,key:r.key||''}));
   MP.hostPeer=go.host||(MP.roster[0]&&MP.roster[0].p)||null;
   MP.mine=mine;MP.me=mine[0];MP.host=me.peer===MP.hostPeer;MP.on=true;MP.started=true;MP.sig={};MP.lastSnapSeq=0;
-  MP.seenActs=new Set();MP.ackActs={};MP.pendingAct=null;MP.actQueue=[];MP.goneKey='';MP.goneSince=0;MP.execInternal=0;
+  MP.seenActs=new Set();MP.ackActs={};MP.pendingAct=null;MP.pendingActAt=0;MP.pendingResends=0;MP.actQueue=[];MP.goneKey='';MP.goneSince=0;MP.execInternal=0;
   game.mode=MODE_LABEL[go.mode]?go.mode:'strategy';
   game.maxRounds=game.mode==='speed'?8:(Number(go.rounds)||15);
   game.giftTargets=Array.isArray(go.giftTargets)?go.giftTargets.slice():[];
@@ -6021,7 +6028,7 @@ function mpBegin(go){
   setToast('🌐 온라인 게임 시작! '+game.players.map(p=>p.name).join(' → ')+' 순서예요. '+(MP.mine.includes(0)?game.players[0].name+'님 차례부터 시작합니다!':game.players[0].name+'님 차례를 기다려 주세요.'));
   $('mp-pill').style.display='flex';mpPill();
   if(MP.host){mpStopTimers();mpBroadcast();MP.snapTimer=setInterval(mpBroadcast,400);MP.keepTimer=setInterval(mpKeepAlive,3000)}
-  else if(!MP.resendTimer){MP.resendTimer=setInterval(()=>{if(MP.pendingAct&&MP.room)MP.room.presence({act:MP.pendingAct})},1200)}
+  else if(!MP.resendTimer){MP.resendTimer=setInterval(mpResendAct,1200)}
 }
 function mpPill(){
   if(!MP.on)return;
@@ -6088,6 +6095,19 @@ function mpMaybeSkipDisconnected(){
   }finally{MP.skipping=false}
 }
 function mpKeepAlive(){if(MP.host&&MP.room&&MP.started&&MP.lastSnap){try{MP.room.presence({st:MP.lastSnap})}catch(e){}}}
+/* v35: ack·8초·재전송 6회 상한과 턴/phase 무효화로 pendingAct가 클릭을 막고 남지 않게 푼다. */
+function mpDropPendingAct(){
+  MP.pendingAct=null;MP.pendingActAt=0;MP.pendingResends=0;
+  const nxt=MP.actQueue.shift();
+  if(nxt){MP.pendingAct=nxt;MP.pendingActAt=Date.now();MP.pendingResends=0;if(MP.room)MP.room.presence({act:nxt})}
+  return !!nxt;
+}
+function mpResendAct(){
+  if(!MP.pendingAct||!MP.room)return;
+  if(!MP.pendingActAt||Date.now()-MP.pendingActAt>=8000||MP.pendingResends>=6){mpDropPendingAct();return}
+  MP.pendingResends++;
+  MP.room.presence({act:MP.pendingAct});
+}
 /* ---------- 비호스트: 스냅샷 적용 ---------- */
 function setBtns(el,list){
   if(!el)return;el.innerHTML='';
@@ -6105,11 +6125,8 @@ function mpApply(st){
   MP.lastSnapSeq=st.q;
   if(Array.isArray(st.roster))mpApplyRosterMap({epoch:st.epoch,roster:st.roster});
   const mePeer=mpMePeer();
-  if(mePeer&&st.ack&&MP.pendingAct&&st.ack[mePeer.peer]===MP.pendingAct.id){
-    MP.pendingAct=null;
-    const nxt=MP.actQueue.shift();
-    if(nxt){MP.pendingAct=nxt;if(MP.room)MP.room.presence({act:nxt})}
-  }
+  if(mePeer&&st.ack&&MP.pendingAct&&st.ack[mePeer.peer]===MP.pendingAct.id)mpDropPendingAct(); /* v35: ack → 다음 큐 */
+  else if(MP.pendingAct&&(st.epoch!==MP.pendingAct.epoch||st.currentTurn!==MP.pendingAct.turn||st.phase!==MP.pendingAct.phase))mpDropPendingAct(); /* v35: 턴·phase 변경 시 즉시 해제 */
   game.phase=st.phase;game.currentTurn=st.currentTurn;game.round=st.round;game.maxRounds=st.maxRounds;
   game.market=st.market||game.market;game.giftTargets=st.giftTargets||[];game.giftsDelivered=st.giftsDelivered||0;
   if(JSON.stringify(st.gaugeOrder)!==JSON.stringify(game.gaugeOrder)){
@@ -6172,7 +6189,7 @@ function mpSendAct(kind,idx,tile){
     gauge:Math.max(0,Math.min(100,game.gaugeValue||0)),
     epoch:MP.epoch,turn:game.currentTurn,phase:game.phase,ctx:mpCtxSig(kind,tile)};
   if(MP.pendingAct){if(MP.actQueue.length<4)MP.actQueue.push(act);return} /* ack 전 덮임 방지: 줄 세우기 */
-  MP.pendingAct=act;
+  MP.pendingAct=act;MP.pendingActAt=Date.now();MP.pendingResends=0;
   MP.room.presence({act});
 }
 const MP_ACT_PHASE={roll:'IDLE',loan:'IDLE',sell:'IDLE',tac:'RESULT_PAUSE',modalOpt:'MODAL',modalFoot:'MODAL'};
